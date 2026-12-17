@@ -1,0 +1,15 @@
+# never commit secrets
+*.key
+*.o
+*.pyc
+*.swp
+.DS_Store
+.env
+__pycache__/
+dist/
+frieNDS-release.key
+server.conf.local
+source/companion/aarch64/
+source/companion/x86/
+source/libfrieNDS/aarch64/
+source/libfrieNDS/x86/

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<theme defaultView="gamecarousel" defaultTransition="instant">
+  <formatVersion>7</formatVersion>
+  <variables><boy>640</boy></variables>
+  <variables if="${screen.width} &gt;= 720 &amp;&amp; ${screen.height} &gt;= 720"><boy>1024</boy></variables>
+  <variables><s_renk>Accent color</s_renk><s_gorunum>Appearance</s_gorunum><s_acik>Light</s_acik><s_koyu>Dark</s_koyu><s_ust>Top screen (main menu)</s_ust><s_oyunlar>Game artwork</s_oyunlar><s_foto>My photo</s_foto><s_sade>Plain (fastest)</s_sade><s_video>Game video</s_video><s_kapali>Off (recommended)</s_kapali><s_ac>On</s_ac><s_sira>Cartridge row</s_sira><s_izgara>Grid</s_izgara><r_turkuaz>Turquoise</r_turkuaz><r_mavi>Blue</r_mavi><r_mor>Purple</r_mor><r_pembe>Pink</r_pembe><r_kirmizi>Red</r_kirmizi><r_turuncu>Orange</r_turuncu><r_yesil>Green</r_yesil><r_gri>Gray</r_gri></variables>
+  <variables lang="tr"><s_renk>Favori renk</s_renk><s_gorunum>Görünüm</s_gorunum><s_acik>Açık</s_acik><s_koyu>Koyu</s_koyu><s_ust>Üst ekran (ana menü)</s_ust><s_oyunlar>Oyun görselleri</s_oyunlar><s_foto>Kendi fotoğrafım</s_foto><s_sade>Sade (en hızlı)</s_sade><s_video>Oyun videosu</s_video><s_kapali>Kapalı (önerilen)</s_kapali><s_ac>Açık</s_ac><s_sira>Kaset sırası</s_sira><s_izgara>Izgara</s_izgara><r_turkuaz>Turkuaz</r_turkuaz><r_mavi>Mavi</r_mavi><r_mor>Mor</r_mor><r_pembe>Pembe</r_pembe><r_kirmizi>Kırmızı</r_kirmizi><r_turuncu>Turuncu</r_turuncu><r_yesil>Yeşil</r_yesil><r_gri>Gri</r_gri></variables>
+  <variables lang="de"><s_renk>Akzentfarbe</s_renk><s_gorunum>Darstellung</s_gorunum><s_acik>Hell</s_acik><s_koyu>Dunkel</s_koyu><s_ust>Oberer Bildschirm</s_ust><s_oyunlar>Spielbilder</s_oyunlar><s_foto>Eigenes Foto</s_foto><s_sade>Schlicht (schnellste)</s_sade><s_video>Spielvideo</s_video><s_kapali>Aus (empfohlen)</s_kapali><s_ac>An</s_ac><s_sira>Modulreihe</s_sira><s_izgara>Raster</s_izgara><r_turkuaz>Türkis</r_turkuaz><r_mavi>Blau</r_mavi><r_mor>Violett</r_mor><r_pembe>Pink</r_pembe><r_kirmizi>Rot</r_kirmizi><r_turuncu>Orange</r_turuncu><r_yesil>Grün</r_yesil><r_gri>Grau</r_gri></variables>
+  <variables lang="fr"><s_renk>Couleur</s_renk><s_gorunum>Apparence</s_gorunum><s_acik>Clair</s_acik><s_koyu>Sombre</s_koyu><s_ust>Écran du haut</s_ust><s_oyunlar>Images des jeux</s_oyunlar><s_foto>Ma photo</s_foto><s_sade>Simple (rapide)</s_sade><s_video>Vidéo du jeu</s_video><s_kapali>Non (conseillé)</s_kapali><s_ac>Oui</s_ac><s_sira>Rangée de cartouches</s_sira><s_izgara>Grille</s_izgara><r_turkuaz>Turquoise</r_turkuaz><r_mavi>Bleu</r_mavi><r_mor>Violet</r_mor><r_pembe>Rose</r_pembe><r_kirmizi>Rouge</r_kirmizi><r_turuncu>Orange</r_turuncu><r_yesil>Vert</r_yesil><r_gri>Gris</r_gri></variables>
+  <variables lang="es"><s_renk>Color</s_renk><s_gorunum>Apariencia</s_gorunum><s_acik>Claro</s_acik><s_koyu>Oscuro</s_koyu><s_ust>Pantalla superior</s_ust><s_oyunlar>Imágenes de juegos</s_oyunlar><s_foto>Mi foto</s_foto><s_sade>Simple (rápida)</s_sade><s_video>Vídeo del juego</s_video><s_kapali>No (recomendado)</s_kapali><s_ac>Sí</s_ac><s_sira>Fila de cartuchos</s_sira><s_izgara>Cuadrícula</s_izgara><r_turkuaz>Turquesa</r_turkuaz><r_mavi>Azul</r_mavi><r_mor>Morado</r_mor><r_pembe>Rosa</r_pembe><r_kirmizi>Rojo</r_kirmizi><r_turuncu>Naranja</r_turuncu><r_yesil>Verde</r_yesil><r_gri>Gris</r_gri></variables>
+  <variables lang="it"><s_renk>Colore</s_renk><s_gorunum>Aspetto</s_gorunum><s_acik>Chiaro</s_acik><s_koyu>Scuro</s_koyu><s_ust>Schermo superiore</s_ust><s_oyunlar>Immagini dei giochi</s_oyunlar><s_foto>La mia foto</s_foto><s_sade>Semplice (veloce)</s_sade><s_video>Video del gioco</s_video><s_kapali>No (consigliato)</s_kapali><s_ac>Sì</s_ac><s_sira>Fila di cartucce</s_sira><s_izgara>Griglia</s_izgara><r_turkuaz>Turchese</r_turkuaz><r_mavi>Blu</r_mavi><r_mor>Viola</r_mor><r_pembe>Rosa</r_pembe><r_kirmizi>Rosso</r_kirmizi><r_turuncu>Arancione</r_turuncu><r_yesil>Verde</r_yesil><r_gri>Grigio</r_gri></variables>
+  <variables lang="pt"><s_renk>Cor</s_renk><s_gorunum>Aparência</s_gorunum><s_acik>Claro</s_acik><s_koyu>Escuro</s_koyu><s_ust>Tela de cima</s_ust><s_oyunlar>Imagens dos jogos</s_oyunlar><s_foto>Minha foto</s_foto><s_sade>Simples (rápida)</s_sade><s_video>Vídeo do jogo</s_video><s_kapali>Não (recomendado)</s_kapali><s_ac>Sim</s_ac><s_sira>Fila de cartuchos</s_sira><s_izgara>Grade</s_izgara><r_turkuaz>Turquesa</r_turkuaz><r_mavi>Azul</r_mavi><r_mor>Roxo</r_mor><r_pembe>Rosa</r_pembe><r_kirmizi>Vermelho</r_kirmizi><r_turuncu>Laranja</r_turuncu><r_yesil>Verde</r_yesil><r_gri>Cinza</r_gri></variables>
+  <variables lang="ru"><s_renk>Цвет</s_renk><s_gorunum>Оформление</s_gorunum><s_acik>Светлое</s_acik><s_koyu>Тёмное</s_koyu><s_ust>Верхний экран</s_ust><s_oyunlar>Картинки игр</s_oyunlar><s_foto>Моё фото</s_foto><s_sade>Простой (быстрее)</s_sade><s_video>Видео игры</s_video><s_kapali>Выкл. (советуем)</s_kapali><s_ac>Вкл.</s_ac><s_sira>Ряд картриджей</s_sira><s_izgara>Сетка</s_izgara><r_turkuaz>Бирюзовый</r_turkuaz><r_mavi>Синий</r_mavi><r_mor>Фиолетовый</r_mor><r_pembe>Розовый</r_pembe><r_kirmizi>Красный</r_kirmizi><r_turuncu>Оранжевый</r_turuncu><r_yesil>Зелёный</r_yesil><r_gri>Серый</r_gri></variables>
+  <variables lang="pl"><s_renk>Kolor</s_renk><s_gorunum>Wygląd</s_gorunum><s_acik>Jasny</s_acik><s_koyu>Ciemny</s_koyu><s_ust>Górny ekran</s_ust><s_oyunlar>Grafiki z gier</s_oyunlar><s_foto>Moje zdjęcie</s_foto><s_sade>Prosty (najszybszy)</s_sade><s_video>Film z gry</s_video><s_kapali>Wył. (zalecane)</s_kapali><s_ac>Wł.</s_ac><s_sira>Rząd kartridży</s_sira><s_izgara>Siatka</s_izgara><r_turkuaz>Turkusowy</r_turkuaz><r_mavi>Niebieski</r_mavi><r_mor>Fioletowy</r_mor><r_pembe>Różowy</r_pembe><r_kirmizi>Czerwony</r_kirmizi><r_turuncu>Pomarańczowy</r_turuncu><r_yesil>Zielony</r_yesil><r_gri>Szary</r_gri></variables>
+  <variables lang="nl"><s_renk>Accentkleur</s_renk><s_gorunum>Weergave</s_gorunum><s_acik>Licht</s_acik><s_koyu>Donker</s_koyu><s_ust>Bovenste scherm</s_ust><s_oyunlar>Spelbeelden</s_oyunlar><s_foto>Mijn foto</s_foto><s_sade>Eenvoudig (snelst)</s_sade><s_video>Spelvideo</s_video><s_kapali>Uit (aanbevolen)</s_kapali><s_ac>Aan</s_ac><s_sira>Cartridgerij</s_sira><s_izgara>Raster</s_izgara><r_turkuaz>Turkoois</r_turkuaz><r_mavi>Blauw</r_mavi><r_mor>Paars</r_mor><r_pembe>Roze</r_pembe><r_kirmizi>Rood</r_kirmizi><r_turuncu>Oranje</r_turuncu><r_yesil>Groen</r_yesil><r_gri>Grijs</r_gri></variables>
+  <subset name="colorset" displayName="${s_renk}">
+    <include name="turkuaz" displayName="${r_turkuaz}">./colors/turquoise.xml</include>
+    <include name="mavi" displayName="${r_mavi}">./colors/blue.xml</include>
+    <include name="mor" displayName="${r_mor}">./colors/purple.xml</include>
+    <include name="pembe" displayName="${r_pembe}">./colors/pink.xml</include>
+    <include name="kirmizi" displayName="${r_kirmizi}">./colors/red.xml</include>
+    <include name="turuncu" displayName="${r_turuncu}">./colors/orange.xml</include>
+    <include name="yesil" displayName="${r_yesil}">./colors/green.xml</include>
+    <include name="gri" displayName="${r_gri}">./colors/gray.xml</include>
+  </subset>
+  <subset name="gorunum" displayName="${s_gorunum}">
+    <include name="acik" displayName="${s_acik}">./colors/light.xml</include>
+    <include name="koyu" displayName="${s_koyu}">./colors/dark.xml</include>
+  </subset>
+  <subset name="ust_ekran" displayName="${s_ust}">
+    <include name="oyunlar" displayName="${s_oyunlar}">./colors/empty.xml</include>
+    <include name="foto" displayName="${s_foto}">./colors/empty.xml</include>
+    <include name="sade" displayName="${s_sade}">./colors/empty.xml</include>
+  </subset>
+  <subset name="video" displayName="${s_video}">
+    <include name="kapali" displayName="${s_kapali}">./colors/empty.xml</include>
+    <include name="acik" displayName="${s_ac}">./colors/empty.xml</include>
+  </subset>
+  <include if="${screen.height} &gt; ${screen.width} * 1.2">./layouts/tall.xml</include>
+  <include if="${screen.width} &gt; ${screen.height} * 2.2">./layouts/wide.xml</include>
+  <include if="${screen.height} &lt;= ${screen.width} * 1.2 &amp;&amp; ${screen.width} &lt;= ${screen.height} * 2.2">./layouts/single.xml</include>
+</theme>

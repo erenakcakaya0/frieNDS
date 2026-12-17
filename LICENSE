@@ -1,0 +1,58 @@
+frieNDS Source-Available License, version 1.0
+
+Copyright (c) 2026 Eren Akcakaya. All rights reserved.
+
+IN SHORT (this summary is not part of the license; the numbered terms below are):
+You can read the code, learn from it, install frieNDS on your own devices, change it for yourself and send improvements back. You cannot re-publish it, sell it, ship it with devices or services, or run it as a public service. This is "source-available", not "open source" in the OSI sense.
+
+1. DEFINITIONS
+"Software" means everything in this repository and in its official releases: source code, scripts, theme files, graphics, 3D models, sounds, translations and documentation, except the Third-Party Components in section 6.
+"Owner" means Eren Akcakaya, the copyright holder.
+"You" means anyone using the Software.
+
+2. WHAT YOU MAY DO (free of charge, as long as you follow this license)
+a) Read, study and learn from the source code and other files.
+b) Download the official releases and use them on devices you own, for personal, non-commercial purposes.
+c) Build the Software from source and modify it for your own personal use.
+d) Fork the repository on GitHub, and keep the fork, only to prepare and send contributions back to the Owner (section 5). This is what GitHub's Terms of Service require every public repository to allow; it is not permission to publish a competing or alternative version.
+e) Quote short excerpts and show screenshots for review, discussion, teaching and bug reports, with a link back to this repository.
+f) Write your own independent software that does similar things. Ideas, file formats, protocols, algorithms and general techniques are not restricted by this license. Copying the Software's code, art or models is.
+
+3. WHAT YOU MAY NOT DO
+a) Copy, publish, upload, host, mirror or distribute the Software, or any modified version of it, in whole or in part, by any means, including release files, forks that are used as an alternative distribution, other repositories, websites, app stores, file-sharing services, ROM or firmware packs and custom operating system images. Linking to this repository or to the official releases is allowed and welcome.
+b) Use the Software commercially: selling it, bundling it with devices or services that are sold, using it to earn money, advertising or sponsorship income, or using it in paid work for others.
+c) Run a frieNDS account server, verifier or any other online service based on the Software for people other than yourself, or present such a service as frieNDS. Running your own test server for your own devices is allowed.
+d) Use the name "frieNDS", its logos and its look as a name, brand or product identity for anything of your own, or suggest that your work is made, approved or supported by the Owner.
+e) Remove or change copyright notices and this license.
+f) Use the Software to harm anyone, to collect personal data of other people, or to break the terms of RetroAchievements, Google, Firebase or any other service it connects to.
+
+4. YOUR MODIFICATIONS
+Changes you make for your own use stay with you. You may not distribute them (section 3a). If you want a change shared with everyone, send it as a contribution (section 5).
+
+5. CONTRIBUTIONS
+If you send the Owner a pull request, patch, translation, idea in code form or any other contribution to the Software, then:
+a) You confirm that you wrote it yourself (or have the right to submit it) and that it does not break anyone else's rights.
+b) You keep your own copyright in it.
+c) You give the Owner a worldwide, perpetual, irrevocable, royalty-free, non-exclusive license to use, copy, modify, publish, distribute and sublicense your contribution as part of the Software and in any other form, including commercially and under any other license, including an open-source license, chosen by the Owner.
+d) The Owner may credit you (for example in the contributors list) and is not obliged to accept a contribution.
+
+6. THIRD-PARTY COMPONENTS
+These keep their own licenses and are not covered by this one:
+- The font M PLUS Rounded 1c, under the SIL Open Font License 1.1 (themes/frieNDS/fonts/OFL.txt).
+- Game artwork, game data and descriptions that the Software downloads onto your device at run time (libretro-thumbnails, libretro-database, Wikipedia). They belong to their authors and are fetched under their own terms.
+- Services the Software talks to: RetroAchievements, Google Firebase, Google Apps Script, Gmail. Their terms apply to your use of them.
+- ROCKNIX, EmulationStation, DraStic, RetroArch and other software on your device.
+"Nintendo", "Nintendo DS", "DSi" and other names mentioned belong to their owners. frieNDS is an independent fan project. It is not made, approved or supported by Nintendo, Anbernic, ROCKNIX or RetroAchievements. Game ROMs and BIOS files are not part of the Software and are not provided.
+
+7. NO WARRANTY
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. It changes the user interface and system settings of your device. Back up your device first. THE COPYRIGHT HOLDER IS NOT LIABLE FOR ANY CLAIM OR DAMAGE, INCLUDING LOST SAVE FILES, DEVICE PROBLEMS OR ACCOUNT PROBLEMS, ARISING FROM USE OF THE SOFTWARE, TO THE FULLEST EXTENT THE LAW ALLOWS. Nothing in this license limits liability that cannot be limited by law.
+
+8. ENDING
+If you break this license, your rights under it end. They return if you stop the breach and the Owner does not object within 30 days of learning that you stopped. Sections 3, 5, 6, 7 and 9 survive.
+
+9. GENERAL
+a) The Owner may publish future versions of the Software under a different license, including an open-source license. This license applies to the version it was published with.
+b) Donations and sponsorships are voluntary gifts. They do not give you any ownership, rights under this license, or promise of features or support.
+c) Governing law is the law of the Republic of Türkiye. The courts of Eskişehir have jurisdiction, unless mandatory consumer law says otherwise.
+d) If a part of this license is invalid, the rest stays valid.
+e) Questions about permission: friendsprojectemu@gmail.com. Ask before you do something this license does not clearly allow.

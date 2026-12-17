@@ -1,0 +1,39 @@
+# Changelog
+
+## 3.3 (beta, not released yet)
+
+- **Second screen for Pokémon Emerald (US):** party, battle helper with type effectiveness, bag, map and trainer card on the bottom screen while the game runs in RetroArch (mGBA). Read only, through RetroArch's network commands. Names and icons come from the player's own game file. ROCKNIX stable (Sway) only for now.
+- `touch /storage/.config/frieNDS/no-companion` turns it off.
+- **Updates from the device:** Account > Settings > frieNDS update. Releases are signed (Ed25519) and checked before installing; a failed install puts the previous version back. `source/tools/release.py` signs and builds releases (docs/RELEASING.md).
+- **Chromium web browser (experimental):** installed from Account > Settings, opens from Ports on the bottom touch screen, with gamepad controls and an on-screen keyboard. Runs from its own Alpine Linux folder.
+- Battery with charging state on the Account screens and the Emerald panel; the battery text in the menu is larger.
+- Fixed: after the switch to English file names, texts on the Account screens, the keyboard and the cartridge label did not show (wrong font file names).
+- `source/theme.py` writes the English file names again.
+
+## 3.2 (beta)
+
+- The project is now called **frieNDS** (formerly Menteşe). Folders, commands, environment variables, texts and e-mails were renamed. Avatar codes start with `AVT-`, RetroAchievements verification codes with `FND-`.
+- All file and folder names are now English (`assets`, `colors`, `lang`, `layouts`, `fonts`...). Theme settings ids are unchanged.
+- Upgrading from Menteşe keeps your account, play times and settings.
+- Not yet tested on a real RG DS (see README).
+
+## 3.1
+
+- E-mail confirmation: a 6-digit code is sent when an account is created; one account per e-mail address.
+
+## 3.0
+
+- Password accounts on a free Firebase project, with a Google Apps Script verifier.
+- A frieNDS account links to one RetroAchievements account, proven by a code in the profile Motto.
+
+## 2.1
+
+- Full-body original 3D avatar; local account linked to RetroAchievements.
+
+## 2.0
+
+- Bottom-screen keyboard, 10 languages, automatic artwork and info, play time, RetroAchievements, friends by ID, cartridge launch animation, vibration with a setting.
+
+## 1.0
+
+- First dual-screen DSi-style theme.
