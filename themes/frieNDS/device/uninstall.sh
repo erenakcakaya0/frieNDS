@@ -4,13 +4,18 @@
 . /etc/profile
 . /storage/.config/frieNDS/common.sh
 rm -f /storage/.config/system.d/essway.service.d/frieNDS.conf /storage/.config/system.d/sway.service.d/frieNDS.conf /storage/.config/system.d/sway-touch.service.d/frieNDS.conf
-rm -f /storage/.config/emulationstation/scripts/game-start/frieNDS.sh /storage/.config/emulationstation/scripts/theme-changed/frieNDS.sh
+rm -f /storage/.config/emulationstation/scripts/game-start/frieNDS.sh /storage/.config/emulationstation/scripts/game-end/frieNDS.sh /storage/.config/emulationstation/scripts/theme-changed/frieNDS.sh
 C=/storage/.config/drastic/config/drastic.cfg
 [ -f "${C}" ] && sed -i 's/^controls_a\[CONTROL_INDEX_HINGE\] = 328/controls_a[CONTROL_INDEX_HINGE] = 65535/' "${C}"
 [ -f "${SWAY_CFG}" ] && sh /storage/.config/frieNDS/sway-setup.sh off
 # RetroArch network commands: put back the value the second-screen panel changed, if a game was still running
 R=/storage/.config/retroarch/retroarch.cfg
-[ -f "${D}/backup.network_cmd" ] && [ -f "${R}" ] && sed -i "s|^network_cmd_enable *=.*|network_cmd_enable = \"$(cat "${D}/backup.network_cmd")\"|" "${R}" && rm -f "${D}/backup.network_cmd"
+for k in network_cmd_enable pause_nonactive; do
+  [ -f "${D}/backup.$k" ] && [ -f "${R}" ] || continue
+  v=$(cat "${D}/backup.$k")
+  if [ "$v" = "unset" ]; then sed -i "/^$k *=/d" "${R}"; else sed -i "s|^$k *=.*|$k = \"$v\"|" "${R}"; fi
+  rm -f "${D}/backup.$k"
+done
 PURGE=""; case "$*" in *--purge*) PURGE=1 ;; esac
 # Chromium: the Ports entry needs frieNDS, so it goes; the browser folder stays unless --purge (sync.py unmounts before deleting)
 rm -f /storage/roms/ports/Chromium.sh

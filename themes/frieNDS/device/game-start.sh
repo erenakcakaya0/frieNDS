@@ -13,6 +13,12 @@ if [ "$(compositor)" = "sway" ]; then
     setsid sh /storage/.config/frieNDS/companion.sh run >>/var/log/frieNDS.log 2>&1 </dev/null &
   else
     sway_cmd output "${DEVICE_SECOND_SCREEN:-DSI-1}" power off
+    # A touch on the dark bottom screen would land on the menu behind the game, take the focus and pause RetroArch.
+    # DS games and Ports (Chromium...) use touch; game-end.sh switches it back on.
+    case "$1" in
+      */nds/*|*/ndsiware/*|*.nds|*.NDS|*/ports/*|*/tools/*) ;;
+      *) sway_cmd input "${TOUCH}" events disabled ;;
+    esac
   fi
 fi
 case "$1" in

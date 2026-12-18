@@ -126,12 +126,12 @@ static int row_count(void) {
   case PG_FRIENDS: return tb_friends.n + 1;
   case PG_AVATAR: return AV_ROWS - cloud_; // sunucuda avatar kendiliginden gorunur, kod gerekmez
   case PG_RA: return link_page() ? 2 : 6;
-  case PG_SETUP: return 4;
-  case PG_WELCOME: return 2;
+  case PG_SETUP: return 5;   // the last row opens Settings without an account
+  case PG_WELCOME: return 3;
   case PG_REGISTER: return 5;
   case PG_LOGIN: return 4;
   case PG_VERIFY: return 3;
-  case PG_SETTINGS: return S_COUNT - !cloud_;
+  case PG_SETTINGS: return has_account() ? S_COUNT - !cloud_ : S_DELETE; // no account: nothing to delete or sign out of
   }
   return 0;
 }
@@ -583,9 +583,10 @@ static void activate_row(int i) { // A ya da dokunma
     if (i == 0) kb_open(T("av_name"), get_str("ad", ""), false, on_name);
     else if (i == 1) go_to(PG_AVATAR);
     else if (i == 2) go_to(PG_RA);
-    else create_account();
+    else if (i == 3) create_account();
+    else go_to(PG_SETTINGS);
     break;
-  case PG_WELCOME: go_to(i ? PG_LOGIN : PG_REGISTER); break;
+  case PG_WELCOME: go_to(i == 2 ? PG_SETTINGS : i ? PG_LOGIN : PG_REGISTER); break;
   case PG_REGISTER:
     if (i == 0) kb_open(T("av_name"), get_str("ad", ""), false, on_name);
     else if (i == 1) go_to(PG_AVATAR);
@@ -792,6 +793,10 @@ static void draw_row(int i, float y, float h, bool s) {
     break;
   }
   case PG_SETUP: {
+    if (i == 4) {
+      form_row(y, h, s, "parts/h_settings", T("acc_settings"), T("settings_noacc_h"), false, false);
+      break;
+    }
     static const char *A[] = {"setup_name", "setup_avatar", "setup_link", "setup_create"},
                       *IC[] = {"parts/h_person", "parts/h_smile", "parts/h_link", "parts/h_check"};
     const char *name_ = get_str("ad", ""), *user = get_str("ra_user", "");
@@ -805,8 +810,10 @@ static void draw_row(int i, float y, float h, bool s) {
     break;
   }
   case PG_WELCOME:
-    form_row(y, h, s, i ? "parts/h_person" : "parts/h_plus", T(i ? "sign_in" : "sign_new"), T(i ? "sign_in_h" : "sign_new_h"), false,
-             false);
+    if (i == 2) form_row(y, h, s, "parts/h_settings", T("acc_settings"), T("settings_noacc_h"), false, false);
+    else
+      form_row(y, h, s, i ? "parts/h_person" : "parts/h_plus", T(i ? "sign_in" : "sign_new"), T(i ? "sign_in_h" : "sign_new_h"), false,
+               false);
     break;
   case PG_REGISTER: {
     const char *name_ = get_str("ad", "");

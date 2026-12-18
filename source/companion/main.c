@@ -8,6 +8,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <signal.h>
+#include <unistd.h>
 #include "draw.h"
 #include "emerald.h"
 static double now(void);
@@ -562,7 +564,16 @@ static void draw(void) {
   if (G.link == 1 && G.in_game) tabs();
 }
 
+// A tap gives this window the focus; hand it straight back to the game on the top screen
+static void refocus_game(void) {
+  const char *top = getenv("FRIENDS_TOP");
+  if (!top || fork()) return;
+  setenv("TOP_OUTPUT", top, 1);
+  execl("/bin/sh", "sh", "-c", ". /storage/.config/frieNDS/common.sh; sway_cmd focus output \"$TOP_OUTPUT\"", (char *)NULL);
+  _exit(1);
+}
 static void tap(float x, float y) {
+  refocus_game();
   for (int i = nhits - 1; i >= 0; i--) {
     Hit *h = &hits[i];
     if (x < h->x || y < h->y || x > h->x + h->w || y > h->y + h->h) continue;
@@ -643,6 +654,7 @@ int main(int argc, char **argv) {
     return 1;
   }
   if (!ra_open(host, port)) return 1;
+  signal(SIGCHLD, SIG_IGN); // focus helpers need no waiting
 
   if (shot) { // headless screenshot for documentation and tests
     fb_init(W ? W : 640, H ? H : 480);

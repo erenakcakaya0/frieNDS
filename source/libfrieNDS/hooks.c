@@ -407,15 +407,16 @@ static bool parse_rom(const char *k, char *rom, int n, char *sysname,
   }
   return true;
 }
-static void run_game_script(const char *rom) { // ES'nin kendi olayindan farkli olarak animasyon bittikten sonra calisir
+static void run_script(const char *script, const char *rom) { // ES'nin kendi olayindan farkli olarak animasyon bittikten sonra calisir
   pid_t p = fork();
   if (!p) {
     unsetenv("FRIENDS_SHIM");
-    execl("/bin/sh", "sh", BASE_DIR "/game-start.sh", rom, (char *)NULL);
+    execl("/bin/sh", "sh", script, rom, (char *)NULL);
     _exit(1);
   }
   if (p > 0) waitpid(p, NULL, 0);
 }
+static void run_game_script(const char *rom) { run_script(BASE_DIR "/game-start.sh", rom); }
 EXPORT int system(const char *k) {
   char rom[1024], sysname[64];
   const char *kk = k;
@@ -454,6 +455,7 @@ EXPORT int system(const char *k) {
   double t0 = now_sec();
   int d = REAL(system)(k);
   unlink("/tmp/frieNDS-playing");
+  run_script(BASE_DIR "/game-end.sh", rom); // bottom screen and touch back for the menu
   double s = now_sec() - t0; // CLOCK_MONOTONIC: uyku suresi sayilmaz
   if (s >= 10 && strcmp(sysname, "tools")) add_playtime(rom, sysname, name_, (long)s);
   if (s >= 10 && !is_tool && get_int("ra_sync", 1)) run_sync("after-game", rom);

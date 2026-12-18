@@ -270,3 +270,4 @@ set_uninstall=frieNDS'i kaldır
 set_uninstall_h=Cihazı ROCKNIX'in kendi arayüzüne döndürür ve yeniden başlatır. Oyunlar, kayıtlar, hesabın ve süreler cihazda kalır; Ports > frieNDS ile yeniden kurabilirsin.
 uninstall_confirm=Kaldırmak için tekrar bas
 uninstall_started=frieNDS kaldırılıyor, cihaz yeniden başlayacak
+settings_noacc_h=Dil, güncelleme, Chromium ve kaldırma; hesap gerekmez

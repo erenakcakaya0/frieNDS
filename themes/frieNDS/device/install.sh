@@ -23,7 +23,7 @@ fi
 for d in "${SYSD}"/essway.service.d/*.conf; do
   [ -f "$d" ] && [ "${d##*/}" != "frieNDS.conf" ] && grep -q '^ExecStart=' "$d" && { echo "Another dual-screen setup was found: $d. Remove it first."; exit 1; }
 done
-mkdir -p "${D}/data" "${SYSD}/essway.service.d" "${EVENTS}/game-start" "${EVENTS}/theme-changed" /storage/roms/frieNDS
+mkdir -p "${D}/data" "${SYSD}/essway.service.d" "${EVENTS}/game-start" "${EVENTS}/game-end" "${EVENTS}/theme-changed" /storage/roms/frieNDS
 # Files of the first version had other names
 rm -f "${D}/baslat.sh" "${D}/ortak.sh" "${D}/kur.sh" "${D}/kaldir.sh" "${D}/sway-ayar.sh" "${D}/oyun-basladi.sh" "${D}/tema-degisti.sh" "${D}/kapak.py" "${D}/ilk" "${D}/eski-tammenu" "${D}/kapak-kapali"
 cp "${K}"/*.sh "${K}"/*.py "${K}"/*.so "${K}"/frieNDS-companion "${D}/" && chmod 755 "${D}"/*.sh "${D}/frieNDS-companion" || exit 1
@@ -38,6 +38,7 @@ if [ -f /usr/lib/systemd/system/sway.service ]; then
   printf '[Service]\nExecStart=\nExecStart=/bin/true\n' > "${SYSD}/sway-touch.service.d/frieNDS.conf"
 fi
 ln -sf "${D}/game-start.sh" "${EVENTS}/game-start/frieNDS.sh"
+ln -sf "${D}/game-end.sh" "${EVENTS}/game-end/frieNDS.sh"
 ln -sf "${D}/theme-changed.sh" "${EVENTS}/theme-changed/frieNDS.sh"
 touch "${D}/first-run"
 # The Ports entry was only needed to install; removing frieNDS is in Account > Settings (uninstall.sh puts the entry back)

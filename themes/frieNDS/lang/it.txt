@@ -270,3 +270,4 @@ set_uninstall=Disinstalla frieNDS
 set_uninstall_h=Ripristina l'interfaccia di ROCKNIX e riavvia. Giochi, salvataggi, account e tempi restano; Ports > frieNDS lo reinstalla.
 uninstall_confirm=Premi di nuovo per disinstallare
 uninstall_started=Disinstallazione, il dispositivo si riavvierà
+settings_noacc_h=Lingua, aggiornamenti, Chromium e disinstallazione; senza account

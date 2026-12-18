@@ -270,3 +270,4 @@ set_uninstall=frieNDS verwijderen
 set_uninstall_h=Zet de ROCKNIX-interface terug en herstart. Spellen, saves, account en speeltijden blijven; Ports > frieNDS installeert het opnieuw.
 uninstall_confirm=Druk nogmaals om te verwijderen
 uninstall_started=Verwijderen, het apparaat herstart
+settings_noacc_h=Taal, updates, Chromium en verwijderen; geen account nodig

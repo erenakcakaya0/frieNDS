@@ -18,11 +18,23 @@ ra_set() {
   [ -f "${RA_CFG}" ] || return 0
   if grep -q "^$1 *=" "${RA_CFG}"; then sed -i "s|^$1 *=.*|$1 = \"$2\"|" "${RA_CFG}"; else echo "$1 = \"$2\"" >> "${RA_CFG}"; fi
 }
-restore_network_cmd() {
-  [ -f "${D}/backup.network_cmd" ] || return 0
-  ra_set network_cmd_enable "$(cat "${D}/backup.network_cmd")"
-  rm -f "${D}/backup.network_cmd"
+# RetroArch settings changed for the panel; the old values come back when the game ends
+ra_change() { # key value
+  if [ "$(ra_get "$1")" != "$2" ]; then
+    [ -f "${D}/backup.$1" ] || { v=$(ra_get "$1"); echo "${v:-unset}" > "${D}/backup.$1"; }
+    ra_set "$1" "$2"
+  fi
 }
+restore_ra() {
+  for k in network_cmd_enable pause_nonactive; do
+    [ -f "${D}/backup.$k" ] || continue
+    v=$(cat "${D}/backup.$k")
+    if [ "$v" = "unset" ]; then sed -i "/^$k *=/d" "${RA_CFG}"; else ra_set "$k" "$v"; fi
+    rm -f "${D}/backup.$k"
+  done
+}
+
+[ -f "${D}/backup.network_cmd" ] && mv "${D}/backup.network_cmd" "${D}/backup.network_cmd_enable"   # name used by 0.1
 
 case "$1" in
 prepare)
@@ -34,11 +46,10 @@ prepare)
     log "companion: only the Sway session is supported for now (ROCKNIX nightly shows its own lowerdeck panel)"
     exit 1
   fi
-  # RetroArch answers memory reads on this port while the game runs; the old value comes back when the panel closes
-  if [ "$(ra_get network_cmd_enable)" != "true" ]; then
-    [ -f "${D}/backup.network_cmd" ] || { v=$(ra_get network_cmd_enable); echo "${v:-false}" > "${D}/backup.network_cmd"; }
-    ra_set network_cmd_enable true
-  fi
+  # RetroArch answers memory reads on this port while the game runs. A tap on the panel takes the focus for a moment:
+  # RetroArch must not pause then.
+  ra_change network_cmd_enable true
+  ra_change pause_nonactive false
   p=$(ra_get network_cmd_port); echo "${p:-55355}" > "${STATE}"
   exit 0
   ;;
@@ -48,13 +59,13 @@ run)
   . /storage/.config/profile.d/001-device_config 2>/dev/null
   [ -f /storage/.config/profile.d/095-sway ] && . /storage/.config/profile.d/095-sway
   TOP=${WLR_CON:-DSI-2}; BOTTOM=${DEVICE_SECOND_SCREEN:-DSI-1}
-  i=0; until pidof retroarch >/dev/null; do i=$((i + 1)); [ $i -gt 60 ] && { rm -f "${STATE}"; restore_network_cmd; exit 0; }; sleep 0.5; done
+  i=0; until pidof retroarch >/dev/null; do i=$((i + 1)); [ $i -gt 60 ] && { rm -f "${STATE}"; restore_ra; exit 0; }; sleep 0.5; done
   sleep 1
   sway_cmd output "${BOTTOM}" power on
   sway_cmd input "${TOUCH}" map_to_output "${BOTTOM}"
   sway_cmd input "${TOUCH}" calibration_matrix 1 0 0 0 1 0
   log "companion: start (port ${PORT})"
-  SDL_VIDEODRIVER=wayland SDL_VIDEO_WAYLAND_WMCLASS=frieNDS-companion FRIENDS_THEME="$(theme_dir)" \
+  SDL_VIDEODRIVER=wayland SDL_VIDEO_WAYLAND_WMCLASS=frieNDS-companion FRIENDS_THEME="$(theme_dir)" FRIENDS_TOP="${TOP}" \
     nice -n 5 "${D}/frieNDS-companion" --port "${PORT}" --size "$(panel_size)" >> /var/log/frieNDS.log 2>&1 &
   PID=$!
   # the window rules in the Sway config put it on the bottom screen; repeat them here in case the config is older
@@ -62,10 +73,15 @@ run)
   sway_cmd '[app_id="^frieNDS-companion$"]' move to output "${BOTTOM}", fullscreen enable
   sway_cmd focus output "${TOP}"
   wait ${PID}
-  # back to the EmulationStation layout: touch spans both screens and lands on the bottom one
-  sway_cmd input "${TOUCH}" map_to_output '*'
-  sway_cmd input "${TOUCH}" calibration_matrix 0.5 0 0.5 0 1 0
-  restore_network_cmd
+  if pidof retroarch >/dev/null; then
+    # the panel closed while the game still runs: dark bottom screen and no touch, as for other games (game-end.sh restores)
+    log "companion: closed early"
+    sway_cmd output "${BOTTOM}" power off
+    sway_cmd input "${TOUCH}" events disabled
+    while pidof retroarch >/dev/null; do sleep 2; done
+  fi
+  sh "${D}/game-end.sh"
+  restore_ra
   rm -f "${STATE}"
   log "companion: stop"
   ;;
