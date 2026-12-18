@@ -8,6 +8,9 @@ typedef struct {
   uint16_t species;  // 0 = empty slot
   bool egg;
   char nick[32];     // UTF-8
+  uint8_t nick_raw[11]; // game encoding, 0xFF terminated (party only)
+  uint32_t pid;
+  uint8_t gender;    // 0 male, 1 female, 2 none (party only)
   uint8_t level;
   uint16_t hp, maxhp;
   uint16_t stats[5]; // atk def spe spa spd
@@ -25,6 +28,7 @@ typedef struct {
 
 typedef struct {
   uint16_t id, qty;
+  uint8_t raw; // index in the pocket as stored in the save block
 } Slot;
 
 enum { POCKET_ITEMS, POCKET_BALLS, POCKET_TMHM, POCKET_BERRIES, POCKET_KEY, POCKET_COUNT };
@@ -42,6 +46,8 @@ typedef struct {
   uint16_t hours;
   uint8_t minutes;
   uint8_t badges;    // bit mask, bit 0 = first badge
+  uint8_t frame_type; // text window frame chosen in the game's options
+  uint32_t sb1, sb2, key; // save block addresses and the encryption key, for actions
   bool has_dex;
   int seen, owned;
   // party
@@ -52,6 +58,7 @@ typedef struct {
   int pocket_n[POCKET_COUNT];
   // location
   uint8_t mapsec, heal_mapsec;
+  int8_t map_cx, map_cy; // the player's cell on the Town Map (cursor coordinates), -1 when unknown
   int16_t x, y;
   // battle
   bool in_battle;
@@ -63,6 +70,7 @@ typedef struct {
 // RetroArch link (ra.c)
 bool ra_open(const char *host, int port);
 int ra_read(uint32_t addr, void *buf, int n); // n on success, -1 no answer, -2 no memory map
+int ra_write(uint32_t addr, const void *buf, int n); // n on success, negative on failure (RetroAchievements hardcore refuses)
 const uint8_t *rom(uint32_t addr, int n);   // cached ROM bytes, NULL on failure
 void ra_close(void);
 
@@ -82,3 +90,13 @@ int effectiveness(uint8_t atk, const uint8_t def[2]); // x10: 0, 5, 10, 20, 40..
 uint32_t exp_for_level(uint16_t sp, int level);
 const uint32_t *mon_icon(uint16_t sp, bool egg); // 32x32 RGBA (0 = transparent), NULL if unknown
 void title_case(char *s);
+
+// item use from the panel (actions.c); the only place that writes game memory
+enum { USE_OK, USE_NO_EFFECT, USE_BLOCKED, USE_FAILED };
+bool item_usable_here(uint16_t item);                // an item the panel knows how to use on a party Pokemon
+bool item_has_effect(uint16_t item, const Mon *m);   // would it do anything to this Pokemon now
+int use_item(Game *g, int slot, uint16_t item);      // USE_*
+bool hardcore_active(void);
+extern const int POCKET_OFFSET[POCKET_COUNT];
+#define PLAYER_PARTY_ADDR 0x020244EC
+#define BAG_OFFSET 0x560

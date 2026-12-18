@@ -109,6 +109,7 @@ int button_from_event(const SDL_Event *e, bool *begin_) {
     *begin_ = e->type == SDL_KEYDOWN;
     if (getenv("FRIENDS_DEBUG")) {
       if (e->key.keysym.sym == SDLK_s) return K_A;
+      if (e->key.keysym.sym == SDLK_v && e->type == SDL_KEYDOWN) volume_osd_test((float)(rand() % 101) / 100); // test: volume indicator
       if (e->key.keysym.sym == SDLK_a) return K_B;
     }
     for (int i = 0; i < 11; i++)

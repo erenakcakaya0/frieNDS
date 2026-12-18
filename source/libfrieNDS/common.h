@@ -33,9 +33,12 @@ typedef struct {
 } Tex;
 typedef struct {
   bool dark_;
+  char look[8]; // light, dark, warm, night: suffix of the theme's background and cartridge pictures
   Color accent, accent_dark, draw_text, text_dim, outline, card, bg0, bg1, inset;
 } Theme;
 extern Theme theme;
+void theme_apply(const char *look_key, const char *accent_key); // ES subset names, e.g. "koyu", "mavi"
+extern const char *const LOOK_KEYS[4], *const ACCENT_KEYS[8];
 extern bool single_panel;
 extern float scale;
 bool gfx_begin(SDL_Window *w); // ES'nin GL durumunu saklar
@@ -108,6 +111,13 @@ void system_get(const char *name_, char *cikti, int n); // ROCKNIX system.cfg
 void system_set(const char *name_, const char *value_);
 void es_setting(const char *name_, const char *fallback, char *cikti, int n);
 void spawn(const char *const *argv); // arka planda, beklemeden
+// display.c: brightness per screen (percent) and the volume indicator
+int brightness_get(int screen);
+void brightness_set(int screen, int pct);
+void volume_watch_start(void);
+bool volume_osd_active(void);
+void volume_osd_draw(void);
+void volume_osd_test(float level);
 void run_sync(const char *is, const char *arg);
 void run_sync_input(const char *job, const char *input); // parola gibi degerler komut satirinda gorunmesin diye stdin'den gider
 bool server_ready(void); // server.conf dolu mu

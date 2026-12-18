@@ -29,6 +29,8 @@ sleep 3; systemctl stop essway.service
 [ "\$(es_get ThemeSet)" = frieNDS ] && es_del ThemeSet
 es_restore string FullScreenMenu; es_restore bool UseOSK
 rm -f /storage/.config/emulationstation/es_systems_frieNDS.cfg
+python3 -I /storage/.config/frieNDS/sync.py ports-3ds undo   # 3DS games go back to Ports
+rm -rf /storage/roms/frieNDS/3ds
 [ -n "${PURGE}" ] && rm -rf /storage/.config/frieNDS/data /storage/.config/frieNDS/account
 [ -n "${PURGE}" ] && rm -f /storage/.config/frieNDS/frieNDS.ini /storage/.config/frieNDS/session.json /storage/.config/frieNDS/server.conf /storage/.config/frieNDS/friends.txt /storage/.config/frieNDS/avatar.png /storage/.config/frieNDS/avatar_full.png /storage/.config/frieNDS/name.png
 rm -rf /storage/.config/frieNDS/update /storage/.config/frieNDS/previous-theme /storage/.config/frieNDS/broken-theme

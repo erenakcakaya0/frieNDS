@@ -86,44 +86,38 @@ SDL_GLContext SDL_GL_CreateContext(SDL_Window *w) {
 }
 
 // ---- tema renkleri
-static void theme_load(void) {
+const char *const LOOK_KEYS[4] = {"acik", "koyu", "sicak", "gece"}, *const ACCENT_KEYS[8] = {"turkuaz", "mavi", "mor", "pembe", "kirmizi", "turuncu", "yesil", "gri"};
+void theme_apply(const char *look_key, const char *accent_key) {
+  static const Color A[8][2] = {{0x0FA3B8FF, 0x0B6E86FF}, {0x2C7BE0FF, 0x1C4FA0FF}, {0x7D57D1FF, 0x51369AFF}, {0xE0518FFF, 0xA8316AFF},
+                                {0xD93A3AFF, 0x9A2430FF}, {0xE57A1FFF, 0xB04E14FF}, {0x3A9E4FFF, 0x236B3AFF}, {0x66707DFF, 0x3F4752FF}};
   static const struct {
-    const char *k;
-    Color a, b;
-  } R[] = {{"turkuaz", 0x0FA3B8FF, 0x0B6E86FF}, {"mavi", 0x2C7BE0FF, 0x1C4FA0FF},    {"mor", 0x7D57D1FF, 0x51369AFF},
-           {"pembe", 0xE0518FFF, 0xA8316AFF},   {"kirmizi", 0xD93A3AFF, 0x9A2430FF}, {"turuncu", 0xE57A1FFF, 0xB04E14FF},
-           {"yesil", 0x3A9E4FFF, 0x236B3AFF},   {"gri", 0x66707DFF, 0x3F4752FF}};
+    const char *look;
+    bool dark;
+    Color text, dim, outline, card, bg0, bg1, inset;
+  } L[4] = {{"light", false, 0x2E343CFF, 0x6B7480FF, 0xB4BAC4FF, 0xFFFFFFFF, 0xF1F3F6FF, 0xD9DDE3FF, 0xE1E5EAFF},
+            {"dark", true, 0xF1F3F5FF, 0xA8B0BBFF, 0x6A727FFF, 0x454B55FF, 0x2B2F36FF, 0x202329FF, 0x363B43FF},
+            {"warm", false, 0x4A3626FF, 0x8A735CFF, 0xCDB894FF, 0xFFFBF4FF, 0xFAF1E2FF, 0xEBDCC4FF, 0xF1E5D2FF},
+            {"night", true, 0xE6E8EBFF, 0x8C939DFF, 0x4A505AFF, 0x1E2126FF, 0x141619FF, 0x0B0C0EFF, 0x1A1C20FF}};
+  int l = 0, a = 0;
+  for (int i = 0; i < 4; i++)
+    if (!strcmp(LOOK_KEYS[i], look_key)) l = i;
+  for (int i = 0; i < 8; i++)
+    if (!strcmp(ACCENT_KEYS[i], accent_key)) a = i;
+  theme.dark_ = L[l].dark;
+  snprintf(theme.look, sizeof theme.look, "%s", L[l].look);
+  theme.accent = A[a][0], theme.accent_dark = A[a][1];
+  theme.draw_text = L[l].text, theme.text_dim = L[l].dim, theme.outline = L[l].outline, theme.card = L[l].card;
+  theme.bg0 = L[l].bg0, theme.bg1 = L[l].bg1, theme.inset = L[l].inset;
+}
+static void theme_load(void) {
   char s[32], r[32];
   es_setting("subset.gorunum", "acik", s, 32);
   es_setting("ThemeColorSet", "turkuaz", r, 32);
-  theme.dark_ = !strcmp(s, "koyu");
-  theme.accent = R[0].a;
-  theme.accent_dark = R[0].b;
-  for (int i = 0; i < 8; i++)
-    if (!strcmp(R[i].k, r)) {
-      theme.accent = R[i].a;
-      theme.accent_dark = R[i].b;
-    }
-  if (theme.dark_) {
-    theme.draw_text = 0xF1F3F5FF;
-    theme.text_dim = 0xA8B0BBFF;
-    theme.outline = 0x6A727FFF;
-    theme.card = 0x454B55FF;
-    theme.bg0 = 0x2B2F36FF;
-    theme.bg1 = 0x202329FF;
-    theme.inset = 0x363B43FF;
-  } else {
-    theme.draw_text = 0x2E343CFF;
-    theme.text_dim = 0x6B7480FF;
-    theme.outline = 0xB4BAC4FF;
-    theme.card = 0xFFFFFFFF;
-    theme.bg0 = 0xF1F3F6FF;
-    theme.bg1 = 0xD9DDE3FF;
-    theme.inset = 0xE1E5EAFF;
-  }
+  theme_apply(s, r);
 }
 void profile_write(SDL_Window *w);
 void prepare(void) {
+  volume_watch_start();
   settings_load();
   lang_load();
   theme_load();
@@ -289,6 +283,7 @@ int SDL_WaitEventTimeout(SDL_Event *e, int ms) {
   FLUSH_DEFERRED();
   if (disabled || !e) return REAL(SDL_WaitEventTimeout)(e, ms);
   if (kb != ks) return SDL_PollEvent(e);
+  if (volume_osd_active() && (ms < 0 || ms > 16)) ms = 16; // keep drawing while the volume indicator moves
   if (!REAL(SDL_WaitEventTimeout)(e, ms)) return 0;
   if (!filter_event(e)) return 1;
   memset(e, 0, sizeof *e);
@@ -358,6 +353,10 @@ void SDL_GL_SwapWindow(SDL_Window *w) {
     account_run(w);
     bindings_load();
     return;
+  }
+  if (volume_osd_active() && gfx_begin(w)) {
+    volume_osd_draw();
+    gfx_end();
   }
   REAL(SDL_GL_SwapWindow)(w);
 }

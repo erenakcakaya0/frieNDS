@@ -3,7 +3,8 @@
 . /etc/profile
 . /storage/.config/frieNDS/common.sh
 CRASHES=/tmp/frieNDS-crashes
-COMP=$(compositor)
+# Sway or KWin may still be starting when this runs: wait a little instead of falling back to one screen
+for i in $(seq 1 30); do COMP=$(compositor); [ -n "${COMP}" ] && break; sleep 0.5; done
 
 kwin_rule() { # on|off
   [ -f "${KWIN_RULES}" ] || return 1
@@ -36,8 +37,10 @@ EOF
   return 0
 }
 
-stock() {
+stock() { # reason [problem]: a problem is also shown on screen once the menu is up
   log "stock EmulationStation: $1"
+  python3 -I "${D}/sync.py" ports-3ds undo >/dev/null 2>&1
+  [ -n "$2" ] && { setsid python3 -I "${D}/sync.py" notice "$1" </dev/null >/dev/null 2>&1 & }
   [ "${COMP}" = "kwin" ] && grep -q '^\[frieNDS\]' "${KWIN_RULES}" 2>/dev/null && kwin_rule off
   if [ "${COMP}" = "sway" ] && grep -q '^# frieNDS' "${SWAY_CFG}" 2>/dev/null; then
     sh /storage/.config/frieNDS/sway-setup.sh off; sway_cmd reload
@@ -46,18 +49,19 @@ stock() {
   exec /usr/bin/start_es.sh
 }
 
+sh /storage/.config/frieNDS/brightness.sh apply   # the brightness chosen for each screen in Settings
 if [ -f /storage/.config/frieNDS/first-run ]; then # first start after installing: settings are written while ES is not running
   es_set string ThemeSet frieNDS; es_set bool EnableSounds true; rm -f /storage/.config/frieNDS/first-run
 fi
 theme_selected || stock "another theme is selected"
 external_display && stock "external display connected"
 N=$(cat ${CRASHES} 2>/dev/null || echo 0)
-[ "${N}" -ge 2 ] && stock "EmulationStation crashed twice"
+[ "${N}" -ge 2 ] && stock "EmulationStation crashed twice" problem
 es_backup FullScreenMenu; es_backup UseOSK
 
 case ${COMP} in
   kwin)
-    kwin_rule on || stock "no KWin rule for two screens"
+    kwin_rule on || stock "no KWin rule for two screens" problem
     es_set string FullScreenMenu true      # menus use both screens
     ;;
   sway)
@@ -65,10 +69,11 @@ case ${COMP} in
     P=$(panel_size); SIZE="$((${P%x*} * 3)) ${P#*x}"
     es_set string FullScreenMenu false
     ;;
-  *) stock "no supported compositor found" ;;
+  *) stock "no supported compositor found" problem ;;
 esac
 
 THEME=$(theme_dir); SHIM="${D}/libfrieNDS.so"; PRE=""
+SYS3DS=$(python3 -I "${D}/sync.py" ports-3ds 2>/dev/null)   # Pocket Native games from Ports in their own 3DS menu
 if [ "${N}" -eq 0 ] && [ -f "${SHIM}" ] && [ ! -f "${D}/no-shim" ]; then
   # libfrieNDS.so adds the cartridge animation, bottom keyboard, vibration and the Account screens to the stock EmulationStation.
   # After a crash it is left out for one start, so a problem in it can never lock you out of the menu.
@@ -79,16 +84,17 @@ if [ "${N}" -eq 0 ] && [ -f "${SHIM}" ] && [ ! -f "${D}/no-shim" ]; then
   mkdir -p "${D}/account" "${D}/data"; [ -f "${D}/account/Account.txt" ] || echo "Open this from the Account icon." > "${D}/account/Account.txt"
   cat > "${ES_DIR}/es_systems_frieNDS.cfg" <<EOF
 <?xml version="1.0"?>
-<systemList><system><name>hesap</name><fullname>$(sed -n 's/^account=//p' "${TXT}")</fullname><manufacturer></manufacturer><release>2026</release><hardware>system</hardware><path>${D}/account</path><extension>.txt</extension><command>true open-account</command><platform>ignore</platform><theme>hesap</theme></system></systemList>
+<systemList>${SYS3DS}<system><name>hesap</name><fullname>$(sed -n 's/^account=//p' "${TXT}")</fullname><manufacturer></manufacturer><release>2026</release><hardware>system</hardware><path>${D}/account</path><extension>.txt</extension><command>true open-account</command><platform>ignore</platform><theme>hesap</theme></system></systemList>
 EOF
   [ -f /tmp/frieNDS-booted ] || { touch /tmp/frieNDS-booted; setsid nice -n 15 python3 -I "${D}/sync.py" boot </dev/null >/dev/null 2>&1 & }
 else
-  es_restore bool UseOSK; rm -f "${ES_DIR}/es_systems_frieNDS.cfg"; log "starting without libfrieNDS.so"
+  es_restore bool UseOSK; log "starting without libfrieNDS.so"
+  if [ -n "${SYS3DS}" ]; then printf '<?xml version="1.0"?>\n<systemList>%s</systemList>\n' "${SYS3DS}" > "${ES_DIR}/es_systems_frieNDS.cfg"; else rm -f "${ES_DIR}/es_systems_frieNDS.cfg"; fi
 fi
 
 # ROCKNIX's own start script with only the window size (and the line above) added, so it stays current after system updates
 sed -e 's|\$(dirname \$0)|/usr/bin|g' -e "s|^\(exec \)\{0,1\}\(emulationstation .*\)|\1${PRE}\2 --windowed --resolution ${SIZE}|" /usr/bin/start_es.sh > /tmp/frieNDS-es.sh
-grep -q -- '--resolution' /tmp/frieNDS-es.sh || stock "start_es.sh has an unknown layout"
+grep -q -- '--resolution' /tmp/frieNDS-es.sh || stock "start_es.sh has an unknown layout" problem
 log "two screens (${COMP}) ${SIZE}"
 t0=${SECONDS}
 bash /tmp/frieNDS-es.sh; code=$?

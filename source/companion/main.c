@@ -12,6 +12,7 @@
 #include <unistd.h>
 #include "draw.h"
 #include "emerald.h"
+#include "party_gfx.h"
 static double now(void);
 
 // ---------- texts (same files as the theme: <theme>/lang/<code>.txt, key=value)
@@ -88,8 +89,14 @@ static void theme_load(const char *theme) {
   th.accent = R[0].a, th.accent2 = R[0].b;
   for (int i = 0; i < 8; i++)
     if (!strcmp(R[i].k, col)) th.accent = R[i].a, th.accent2 = R[i].b;
-  th.dark = !strcmp(look, "koyu");
-  if (th.dark) {
+  th.dark = !strcmp(look, "koyu") || !strcmp(look, "gece");
+  if (!strcmp(look, "gece")) { // night: almost black
+    th.text = 0xE6E8EBFF, th.dim = 0x8C939DFF, th.line = 0x4A505AFF, th.card = 0x1E2126FF;
+    th.bg0 = 0x141619FF, th.bg1 = 0x0B0C0EFF, th.inset = 0x1A1C20FF;
+  } else if (!strcmp(look, "sicak")) { // warm: cream and soft browns
+    th.text = 0x4A3626FF, th.dim = 0x8A735CFF, th.line = 0xCDB894FF, th.card = 0xFFFBF4FF;
+    th.bg0 = 0xFAF1E2FF, th.bg1 = 0xEBDCC4FF, th.inset = 0xF1E5D2FF;
+  } else if (th.dark) {
     th.text = 0xF1F3F5FF, th.dim = 0xA8B0BBFF, th.line = 0x6A727FFF, th.card = 0x454B55FF;
     th.bg0 = 0x2B2F36FF, th.bg1 = 0x202329FF, th.inset = 0x363B43FF;
   } else {
@@ -102,6 +109,23 @@ static void theme_load(const char *theme) {
 // ---------- state
 enum { V_PARTY, V_BAG, V_MAP, V_TRAINER, V_BATTLE, V_COUNT };
 static Game G;
+// frieNDS.ini (written by Settings in the frieNDS menu): panel_style 0 = the game's own screens, 1 = frieNDS cards
+static int opt_style = 0, opt_actions = 1;
+static double opt_read_at = -100;
+static void options_load(void) {
+  char p[300], v[16];
+  snprintf(p, sizeof p, "%s/frieNDS.ini", getenv("FRIENDS_DIR") ? getenv("FRIENDS_DIR") : "/storage/.config/frieNDS");
+  char *b = slurp(p);
+  opt_style = b && find(b, "panel_style", v, sizeof v) && *v ? atoi(v) : 0;
+  opt_actions = b && find(b, "panel_actions", v, sizeof v) && *v ? atoi(v) : 1;
+  free(b);
+}
+static int game_sel = -1, picker = -1; // selected slot on the game-style party screen; slot whose item list is open
+static uint32_t game_px[240 * 160];
+static bool animating;
+static float game_x, game_y; // where the game screen was last drawn (layout units)
+static char toast_[160];
+static double toast_until;
 static int view = V_PARTY, prev_view = V_PARTY, detail = -1, pocket = 0;
 static float scroll_ = 0;
 static bool dirty = true;
@@ -115,7 +139,7 @@ typedef struct {
   float x, y, w, h;
   int kind, arg;
 } Hit;
-enum { H_TAB, H_MON, H_POCKET, H_CLOSE };
+enum { H_TAB, H_MON, H_POCKET, H_CLOSE, H_GAME, H_USE, H_ITEM, H_PICK_CLOSE };
 static Hit hits[64];
 static int nhits;
 static void hit(float x, float y, float w, float h, int kind, int arg) {
@@ -262,7 +286,46 @@ static void mon_icon_at(const Mon *m, float x, float y, float size) {
   const uint32_t *ic = mon_icon(m->species, m->egg);
   if (ic) image(ic, 32, 32, P(x), P(y - size * .06f), P(size), P(size));
 }
+// ---------- the game's own screens (party, bag, Town Map), 2x on the bottom screen; the cards are used when the ROM graphics are not there
+static int bag_sel = 0, map_sel_x = -1, map_sel_y = -1;
+static uint16_t use_pending; // an item chosen in the game-style bag, waiting for "Use on which POKeMON?"
+static unsigned game_tick(void) { return (unsigned)((now() - started_) * 60); }
+static bool game_render(unsigned tick) {
+  if (opt_style != 0 || !G.in_game) return false;
+  if (view == V_PARTY) {
+    party_gfx_use_message(use_pending != 0);
+    return party_gfx_render(&G, game_sel, tick, game_px);
+  }
+  if (view == V_BAG) {
+    float maxs = (bag_gfx_rows(&G, pocket) - 8) * 32.f;
+    if (scroll_ > maxs) scroll_ = maxs;
+    if (scroll_ < 0) scroll_ = 0;
+    return bag_gfx_render(&G, pocket, bag_sel, (int)(scroll_ / 32 + .5f), tick, game_px);
+  }
+  if (view == V_MAP) return map_gfx_render(&G, map_sel_x, map_sel_y, tick, game_px);
+  return false;
+}
+static unsigned game_key(unsigned tick) { // changes when the next frame looks different
+  if (view == V_PARTY) return party_gfx_anim_key(&G, game_sel, tick);
+  if (view == V_MAP) return (tick / 20) & 1;
+  return 0;
+}
+static bool game_screen(void) {
+  if (!game_render(game_tick())) return false;
+  float x = 80, y = 46 + (362 - 320) / 2.f;
+  game_x = x, game_y = y;
+  rect(P(x - 2), P(y - 2), P(484), P(324), th.line);
+  image(game_px, 240, 160, P(x), P(y), P(480), P(320));
+  hit(P(x), P(y), P(480), P(320), H_GAME, 0);
+  animating = view != V_BAG;
+  return true;
+}
+
+static void party_view_cards(void);
 static void party_view(void) {
+  if (!game_screen()) party_view_cards();
+}
+static void party_view_cards(void) {
   for (int i = 0; i < 6; i++) {
     float x = 12 + (i % 2) * 312, y = 54 + (i / 2) * 118, w = 304, h = 110;
     const Mon *m = &G.party[i];
@@ -385,11 +448,52 @@ static void detail_view(void) {
   }
   snprintf(b, sizeof b, "%s %u", T("cmp_friendship"), m->friendship);
   text(P(28), P(338), 14, false, th.dim, b, 0);
+  if (opt_actions) { // optional item use (Settings > Use items from the second screen)
+    float bw = text_w(17, true, T("cmp_use_item")) / S + 40;
+    bool ok = !G.in_battle;
+    rrect(P(612 - bw), P(332), P(bw), P(44), P(22), ok ? th.accent : th.inset);
+    text(P(612 - bw / 2), P(342), 17, true, ok ? 0xFFFFFFFF : th.dim, T("cmp_use_item"), 1);
+    hit(P(612 - bw), P(328), P(bw), P(52), H_USE, detail);
+  }
+}
+
+// usable items for one party Pokemon: medicine from the Items pocket and berries
+static void picker_view(void) {
+  const Mon *m = &G.party[picker];
+  card(P(12), P(54), P(616), P(346), P(18), th.card, th.line);
+  mon_icon_at(m, 28, 66, 56);
+  text_fit(P(96), P(70), 22, true, th.text, T("cmp_pick_item"), P(420), 0);
+  char b[64];
+  snprintf(b, sizeof b, "%s  %u/%u", m->nick, m->hp, m->maxhp);
+  text_fit(P(96), P(98), 15, false, th.dim, b, P(420), 0);
+  rrect(P(560), P(66), P(56), P(36), P(18), th.inset);
+  text(P(588), P(68), 24, true, th.text, "×", 1);
+  hit(P(552), P(58), P(72), P(52), H_PICK_CLOSE, 0);
+  int n = 0;
+  static const int pockets[2] = {POCKET_ITEMS, POCKET_BERRIES};
+  for (int k = 0; k < 2; k++)
+    for (int i = 0; i < G.pocket_n[pockets[k]] && n < 12; i++) {
+      const Slot *sl = &G.pocket[pockets[k]][i];
+      if (!item_usable_here(sl->id) || !item_has_effect(sl->id, m)) continue;
+      float x = 28 + (n % 2) * 296, y = 130 + (n / 2) * 44, w = 288;
+      card(P(x), P(y), P(w), P(38), P(12), th.card, th.line);
+      text_fit(P(x + 12), P(y + 8), 17, true, th.text, item_name(sl->id), P(w - 70), 0);
+      snprintf(b, sizeof b, "×%u", sl->qty);
+      text(P(x + w - 12), P(y + 10), 15, false, th.dim, b, 2);
+      hit(P(x), P(y), P(w), P(38), H_ITEM, sl->id);
+      n++;
+    }
+  if (!n) text_fit(P(320), P(220), 17, false, th.dim, T("cmp_no_items"), P(560), 1);
+}
+static void toast(const char *t) {
+  snprintf(toast_, sizeof toast_, "%s", t);
+  toast_until = now() + 2.6;
 }
 
 // ---------- bag
 static const char *POCKET_TXT[POCKET_COUNT] = {"cmp_items", "cmp_balls", "cmp_tms", "cmp_berries", "cmp_key"};
 static void bag_view(void) {
+  if (game_screen()) return;
   float w = (616 - 4 * 6) / 5.f;
   for (int i = 0; i < POCKET_COUNT; i++) {
     float x = 12 + i * (w + 6);
@@ -428,6 +532,7 @@ static void bag_view(void) {
 
 // ---------- map: drawn from the ROM's region map rectangles (no game art)
 static void map_view(void) {
+  if (game_screen()) return;
   float cell = (400 - 54 - 76) / 15.f; // 28 x 15 grid, leaving room for the place card
   float gw = cell * 28, gh = cell * 15, gx = 320 - gw / 2, gy = 54;
   rrect(P(gx - 6), P(gy), P(gw + 12), P(gh), P(14), th.dark ? 0x23415AFF : 0xBFDDF0FF);
@@ -537,6 +642,7 @@ static void battle_view(void) {
 
 static void draw(void) {
   nhits = 0;
+  animating = false;
   fb_clear(th.bg0);
   header();
   if (G.link == 0 || (G.link == -1 && now() - started_ < 12))
@@ -549,6 +655,8 @@ static void draw(void) {
     message(T("cmp_unsupported_t"), T("cmp_unsupported"));
   else if (!G.in_game)
     message(T("cmp_not_started_t"), T("cmp_not_started"));
+  else if (picker >= 0 && view == V_PARTY && picker < G.party_count)
+    picker_view();
   else if (detail >= 0 && view == V_PARTY)
     detail_view();
   else if (view == V_PARTY)
@@ -562,6 +670,12 @@ static void draw(void) {
   else if (view == V_BATTLE)
     battle_view();
   if (G.link == 1 && G.in_game) tabs();
+  if (*toast_ && now() < toast_until) {
+    float w = text_w(16, true, toast_) / S + 40;
+    if (w > 600) w = 600;
+    rrect(P(320 - w / 2), P(352), P(w), P(44), P(22), 0x202329E8);
+    text_fit(P(320), P(363), 16, true, 0xFFFFFFFF, toast_, P(w - 24), 1);
+  }
 }
 
 // A tap gives this window the focus; hand it straight back to the game on the top screen
@@ -572,19 +686,83 @@ static void refocus_game(void) {
   execl("/bin/sh", "sh", "-c", ". /storage/.config/frieNDS/common.sh; sway_cmd focus output \"$TOP_OUTPUT\"", (char *)NULL);
   _exit(1);
 }
+static void game_tap(int gx, int gy) {
+  if (view == V_PARTY) {
+    int slot = party_gfx_hit(gx, gy);
+    bool mon = slot >= 0 && slot < G.party_count && G.party[slot].species;
+    if (use_pending) { // the item picked in the bag goes to this Pokemon
+      if (mon) {
+        char b[160];
+        int r = use_item(&G, slot, use_pending);
+        if (r == USE_OK) snprintf(b, sizeof b, T("cmp_used"), item_name(use_pending)), toast(b), emerald_poll(&G);
+        else toast(T(r == USE_NO_EFFECT ? "cmp_no_effect" : r == USE_BLOCKED ? "cmp_blocked" : "cmp_use_failed"));
+        if (r == USE_NO_EFFECT) return; // pick another one, as in the game
+      }
+      if (mon || slot == 6) use_pending = 0, game_sel = -1, view = V_BAG;
+      return;
+    }
+    if (mon) game_sel = detail = slot;
+    else if (slot == 6) game_sel = -1;
+  } else if (view == V_BAG) {
+    int row = 0, k = bag_gfx_hit(gx, gy, &row), rows = bag_gfx_rows(&G, pocket);
+    if (k == 1) {
+      int i = (int)(scroll_ / 32 + .5f) + row;
+      if (i >= rows) return;
+      if (i != bag_sel) {
+        bag_sel = i;
+        return;
+      }
+      if (i == rows - 1) return; // CLOSE BAG
+      uint16_t it = G.pocket[pocket][i].id;
+      if (!opt_actions || !item_usable_here(it)) return;
+      if (G.in_battle || hardcore_active()) {
+        toast(T("cmp_blocked"));
+        return;
+      }
+      use_pending = it, game_sel = -1, view = V_PARTY;
+    } else if (k >= 2) {
+      pocket = k == 2 ? (pocket + POCKET_COUNT - 1) % POCKET_COUNT : k == 3 ? (pocket + 1) % POCKET_COUNT : k - 10;
+      bag_sel = 0, scroll_ = 0;
+    }
+  } else if (view == V_MAP) {
+    int cx, cy;
+    if (!map_gfx_cell(gx, gy, &cx, &cy) || (cx == map_sel_x && cy == map_sel_y)) map_sel_x = map_sel_y = -1; // back to the player
+    else map_sel_x = cx, map_sel_y = cy;
+  }
+}
+
 static void tap(float x, float y) {
   refocus_game();
   for (int i = nhits - 1; i >= 0; i--) {
     Hit *h = &hits[i];
     if (x < h->x || y < h->y || x > h->x + h->w || y > h->y + h->h) continue;
-    if (h->kind == H_TAB) view = h->arg, detail = -1, scroll_ = 0;
+    if (h->kind == H_TAB) view = h->arg, detail = -1, picker = -1, scroll_ = 0, use_pending = 0;
     if (h->kind == H_MON) detail = h->arg;
     if (h->kind == H_CLOSE) detail = -1;
+    if (h->kind == H_GAME) game_tap((int)((x - h->x) * 240 / h->w), (int)((y - h->y) * 160 / h->h));
+    if (h->kind == H_USE) {
+      if (G.in_battle || hardcore_active()) toast(T("cmp_blocked"));
+      else picker = h->arg;
+    }
+    if (h->kind == H_PICK_CLOSE) picker = -1;
+    if (h->kind == H_ITEM && picker >= 0) {
+      char b[160];
+      uint16_t it = h->arg;
+      int r = use_item(&G, picker, it);
+      if (r == USE_OK) {
+        snprintf(b, sizeof b, T("cmp_used"), item_name(it));
+        toast(b);
+        picker = -1;
+        emerald_poll(&G); // show the result straight away
+      } else
+        toast(T(r == USE_NO_EFFECT ? "cmp_no_effect" : r == USE_BLOCKED ? "cmp_blocked" : "cmp_use_failed"));
+    }
     if (h->kind == H_POCKET) pocket = h->arg, scroll_ = 0;
     dirty = true;
     return;
   }
-  if (detail >= 0) detail = -1, dirty = true; // a tap outside the buttons closes the detail card
+  if (picker >= 0) picker = -1, dirty = true;
+  else if (detail >= 0) detail = -1, dirty = true; // a tap outside the buttons closes the detail card
 }
 
 static bool retroarch_running(void) {
@@ -625,6 +803,8 @@ static void save_ppm(const char *path) {
 int main(int argc, char **argv) {
   const char *host = "127.0.0.1", *shot = NULL;
   int port = 55355, W = 0, H = 0, shot_view = -1, shot_detail = -1, shot_pocket = 0;
+  float tap_x[6], tap_y[6];
+  int ntaps = 0;
   for (int i = 1; i < argc; i++) {
     if (!strcmp(argv[i], "--host") && i + 1 < argc) host = argv[++i];
     else if (!strcmp(argv[i], "--port") && i + 1 < argc) port = atoi(argv[++i]);
@@ -633,6 +813,9 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "--view") && i + 1 < argc) shot_view = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--detail") && i + 1 < argc) shot_detail = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--pocket") && i + 1 < argc) shot_pocket = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--sel") && i + 1 < argc) game_sel = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--picker") && i + 1 < argc) picker = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--tap") && i + 1 < argc && ntaps < 6) sscanf(argv[++i], "%f,%f", &tap_x[ntaps], &tap_y[ntaps]), ntaps++;
   }
   const char *theme = getenv("FRIENDS_THEME") ? getenv("FRIENDS_THEME") : "/storage/roms/themes/frieNDS";
   char p1[400], p2[400], code[8] = "en";
@@ -662,7 +845,10 @@ int main(int argc, char **argv) {
     if (shot_view >= 0) view = shot_view;
     detail = shot_detail;
     pocket = shot_pocket;
+    options_load();
+    if (getenv("FRIENDS_STYLE")) opt_style = atoi(getenv("FRIENDS_STYLE"));
     draw();
+    for (int i = 0; i < ntaps; i++) tap(tap_x[i], tap_y[i]), draw(); // tests: taps, then the frame after them
     save_ppm(shot);
     return 0;
   }
@@ -698,7 +884,12 @@ int main(int argc, char **argv) {
       fb_init(ow, oh);
       tw = ow, th_ = oh, dirty = true;
     }
-    if (SDL_WaitEventTimeout(&e, 60)) do {
+    if (now() - opt_read_at > 2) {
+      int st = opt_style, ac = opt_actions;
+      options_load(), opt_read_at = now();
+      if (st != opt_style || ac != opt_actions) dirty = true;
+    }
+    if (SDL_WaitEventTimeout(&e, animating ? 30 : 60)) do {
         float x = -1, y = -1;
         int kind = 0; // 1 down 2 move 3 up
         if (e.type == SDL_QUIT) return 0;
@@ -740,6 +931,22 @@ int main(int argc, char **argv) {
       missing = retroarch_running() ? 0 : missing + 1;
       if (missing >= 3) break;
       next_check = t + 1;
+    }
+    if (*toast_ && t < toast_until + 0.2) dirty = true;
+    else if (animating && !dirty) { // only the party icons move: redraw just the game screen when a frame changes
+      static unsigned last_key;
+      unsigned tick = game_tick(), key = game_key(tick) | (unsigned)view << 24;
+      if (key != last_key && game_render(tick)) {
+        last_key = key;
+        image(game_px, 240, 160, P(game_x), P(game_y), P(480), P(320));
+        SDL_Rect r = {(int)P(game_x), (int)P(game_y), (int)P(480) + 1, (int)P(320) + 1};
+        if (r.x + r.w > FW) r.w = FW - r.x;
+        if (r.y + r.h > FH) r.h = FH - r.y;
+        SDL_UpdateTexture(tex, &r, fb + r.y * FW + r.x, FW * 4);
+        SDL_RenderClear(ren);
+        SDL_RenderCopy(ren, tex, NULL, NULL);
+        SDL_RenderPresent(ren);
+      }
     }
     if (dirty) {
       draw();

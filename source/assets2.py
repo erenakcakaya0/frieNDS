@@ -2,7 +2,7 @@
 import math, os, sys
 _v = open("assets.py").read()
 exec(_v.split("# ------------------------------------------------------------------ zeminler")[0])
-exec(_v[_v.index("def ses("):_v.index('ses("gezin"')])
+exec(_v[_v.index("def ses("):_v.index('ses("navigate"')])
 os.makedirs(f"{G}/cartridge", exist_ok=True); os.makedirs(f"{G}/avatar", exist_ok=True)
 def png(f, p): f.write_to_png(p); os.system(f"pngquant --force --speed 1 --quality 85-100 --output '{p}' 256 '{p}'")
 
@@ -27,6 +27,7 @@ def kaset(renk0, renk1, kenar):
     c.save(); rr(c, 20, 26, 116, 94, 7); c.clip(); c.move_to(20, 26); c.line_to(86, 26); c.line_to(44, 120); c.line_to(20, 120); c.close_path(); c.set_source_rgba(1, 1, 1, .07); c.fill(); c.restore()
     return f
 png(kaset("#5A616C", "#363B43", "#23272D"), f"{G}/cartridge/cart_light.png"); png(kaset("#4A505A", "#2B2F36", "#0F1114"), f"{G}/cartridge/cart_dark.png")
+png(kaset("#6B5A48", "#45382B", "#2B221A"), f"{G}/cartridge/cart_warm.png"); png(kaset("#3A3F47", "#202328", "#08090A"), f"{G}/cartridge/cart_night.png")
 f, c = surf(156, 156, 1)
 for i in range(16, 0, -1): rr(c, 22 - i, 22 - i, 112 + 2 * i, 112 + 2 * i, 12 + i); c.set_source_rgba(0, 0, 0, .028); c.fill()
 f.write_to_png(f"{G}/cartridge/shadow.png")
@@ -35,7 +36,8 @@ f.write_to_png(f"{G}/cartridge/shadow.png")
 f, c = surf(640, 92, 2)
 rr(c, 206, 14, 228, 110, 16); vgrad(c, 10, 70, rgb("#05070A"), rgb("#22262D")); c.fill()
 rr(c, 206, 14, 228, 110, 16); c.set_source_rgba(1, 1, 1, .20); c.set_line_width(2); c.stroke(); png(f, f"{G}/cartridge/slot_back.png")
-for ad, (a, b, k, ic) in {"light": ("#F4F6F8", "#C5CBD3", "#9BA3AE", "#FFFFFF"), "dark": ("#3B414A", "#1E2227", "#0C0E10", "#59616D")}.items():
+for ad, (a, b, k, ic) in {"light": ("#F4F6F8", "#C5CBD3", "#9BA3AE", "#FFFFFF"), "dark": ("#3B414A", "#1E2227", "#0C0E10", "#59616D"),
+                          "warm": ("#F8EEDF", "#D9C6A8", "#B39C7A", "#FFFFFF"), "night": ("#1E2126", "#0C0D0F", "#000000", "#3A3F48")}.items():
     f, c = surf(640, 92, 2)
     c.move_to(0, 34); c.line_to(176, 34); c.curve_to(194, 34, 194, 46, 212, 46); c.line_to(428, 46); c.curve_to(446, 46, 446, 34, 464, 34); c.line_to(640, 34); c.line_to(640, 92); c.line_to(0, 92); c.close_path()
     vgrad(c, 34, 92, rgb(a), rgb(b)); c.fill_preserve(); c.set_source_rgba(*rgb(k)); c.set_line_width(2); c.stroke()
@@ -63,7 +65,7 @@ def yuz(i):
         for x in (94, 162): elips(c, x, 152, 10, 6); c.set_source_rgba(1, .55, .55, .35); c.fill()
         c.move_to(128, 138); c.curve_to(134, 146, 132, 150, 125, 149); g(c, .74); c.set_line_width(4); c.stroke()
     return f
-for i in range(4): av(f"yuz_{i}", yuz(i))
+# 2D avatar layers (face, outfit, hair, accessories) are no longer used: the avatar is 3D
 def govde_(i):
     def f(c):
         c.move_to(28, 256); c.curve_to(32, 214, 70, 206, 104, 200); c.curve_to(112, 214, 144, 214, 152, 200); c.curve_to(186, 206, 224, 214, 228, 256); c.close_path(); g(c, 1); c.fill()
@@ -74,7 +76,6 @@ def govde_(i):
             c.set_operator(cairo.OPERATOR_ATOP); c.move_to(128, 212); c.line_to(128, 256); g(c, .70); c.set_line_width(5); c.stroke(); c.move_to(104, 202); c.line_to(116, 232); c.move_to(152, 202); c.line_to(140, 232); c.stroke(); c.set_operator(cairo.OPERATOR_OVER)
         if i == 3: elips(c, 128, 236, 16, 14); g(c, .70); c.fill()
     return f
-for i in range(4): av(f"kiyafet_{i}", govde_(i))
 # saclar: arka + on
 def kavis(c, pts):
     c.move_to(*pts[0])
@@ -84,7 +85,6 @@ ARKA = {4: lambda c: (kavis(c, [(60, 110), (54, 30, 202, 30, 196, 110), (206, 16
         5: lambda c: (elips(c, 52, 96, 26, 28), elips(c, 204, 96, 26, 28), g(c, .84), c.fill()),
         6: lambda c: (kavis(c, [(62, 110), (56, 36, 200, 36, 194, 110), (200, 176), (56, 176)]), g(c, .80), c.fill()),
         7: lambda c: (elips(c, 128, 46, 26, 24), g(c, .84), c.fill())}
-for i in range(8): av(f"sac_arka_{i}", ARKA.get(i, lambda c: None))
 def sac(i):
     def f(c):
         if i == 0: return
@@ -97,7 +97,6 @@ def sac(i):
         else: kavis(c, taban + [(178, 86, 150, 78, 128, 78), (106, 78, 78, 86, 68, 122)])
         g(c, 1); c.fill_preserve(); g(c, .78, .5); c.set_line_width(2); c.stroke()
     return f
-for i in range(8): av(f"sac_{i}", sac(i))
 K1 = rgb("#2B2430")
 def goz(i):
     def f(c):
@@ -115,7 +114,6 @@ def goz(i):
             c.set_source_rgba(*K1); c.set_line_width(4)
             if i != 5: c.move_to(x - 10, 108); c.curve_to(x - 4, 103, x + 4, 103, x + 10, 108); c.stroke()
     return f
-for i in range(6): av(f"goz_{i}", goz(i))
 def agiz(i):
     def f(c):
         c.set_source_rgba(*rgb("#8C3B3F")); c.set_line_width(4.5)
@@ -126,7 +124,6 @@ def agiz(i):
         elif i == 4: c.move_to(114, 168); c.curve_to(124, 176, 138, 174, 146, 162); c.stroke()
         else: c.arc(128, 156, 16, .2 * math.pi, .8 * math.pi); c.stroke(); rr(c, 124, 172, 14, 15, 7); c.set_source_rgba(*rgb("#E8737A")); c.fill()
     return f
-for i in range(6): av(f"agiz_{i}", agiz(i))
 def aks(i):
     def f(c):
         if i == 1:
@@ -149,7 +146,6 @@ def aks(i):
             for s, r in ((-1, -.35), (1, .35)):
                 c.save(); c.translate(128 + s * 44, 58); c.rotate(r); kavis(c, [(-20, 14), (0, -38), (20, 14)]); c.set_source_rgba(*rgb("#3E4450")); c.fill(); kavis(c, [(-10, 10), (0, -20), (10, 10)]); c.set_source_rgba(*rgb("#E79AB4")); c.fill(); c.restore()
     return f
-for i in range(8): av(f"aks_{i}", aks(i))
 
 # ---- kaset sesi: zaman cizelgesi animasyonla ayni (tam surum; hizli surum 0.5 kati sure). 0.0 kalkis, 0.95 inis basi, 2.20 oturma
 def kaset_sesi(ad, k):
@@ -164,7 +160,7 @@ def simge(ad, f):
     s, c = surf(64, 64, 1); c.set_source_rgba(1, 1, 1, 1); c.set_line_width(6); c.set_line_join(1); c.set_line_cap(1); f(c); s.write_to_png(f"{G}/parts/{ad}.png")
 def _ok(c): c.move_to(32, 8); c.line_to(54, 32); c.line_to(42, 32); c.line_to(42, 54); c.line_to(22, 54); c.line_to(22, 32); c.line_to(10, 32); c.close_path(); c.stroke()
 def _sil(c): c.move_to(22, 14); c.line_to(58, 14); c.line_to(58, 50); c.line_to(22, 50); c.line_to(6, 32); c.close_path(); c.stroke(); c.move_to(32, 25); c.line_to(46, 39); c.move_to(46, 25); c.line_to(32, 39); c.stroke()
-simge("ok_yukari", _ok); simge("sil", _sil)
+simge("arrow_up", _ok); simge("delete", _sil)
 
 # ---- Hesap simgeleri
 def _kupa(c): c.move_to(20, 10); c.line_to(44, 10); c.line_to(44, 24); c.curve_to(44, 42, 20, 42, 20, 24); c.close_path(); c.stroke(); c.move_to(20, 15); c.curve_to(6, 14, 8, 30, 21, 31); c.move_to(44, 15); c.curve_to(58, 14, 56, 30, 43, 31); c.move_to(32, 38); c.line_to(32, 50); c.move_to(20, 54); c.line_to(44, 54); c.stroke()

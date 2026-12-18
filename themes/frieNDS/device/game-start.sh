@@ -9,8 +9,9 @@ if [ "$(compositor)" = "sway" ]; then
   . /storage/.config/profile.d/001-device_config 2>/dev/null
   [ -f /storage/.config/profile.d/095-sway ] && . /storage/.config/profile.d/095-sway
   sway_cmd focus output "${WLR_CON:-DSI-2}"
+  case "$1" in */frieNDS/3ds/*) exit 0 ;; esac   # 3DS games (Pocket Native) decide about both screens themselves
   if sh /storage/.config/frieNDS/companion.sh prepare "$1"; then
-    setsid sh /storage/.config/frieNDS/companion.sh run >>/var/log/frieNDS.log 2>&1 </dev/null &
+    setsid sh /storage/.config/frieNDS/companion.sh run >>/storage/.config/frieNDS/frieNDS.log 2>&1 </dev/null &
   else
     sway_cmd output "${DEVICE_SECOND_SCREEN:-DSI-1}" power off
     # A touch on the dark bottom screen would land on the menu behind the game, take the focus and pause RetroArch.
@@ -29,4 +30,4 @@ esac
 # DraStic's "Hinge" key is empty on ROCKNIX: bind it to Pause (256 + scancode 72). A key you set yourself is left alone.
 C=/storage/.config/drastic/config/drastic.cfg
 [ -f "${C}" ] && sed -i 's/^controls_a\[CONTROL_INDEX_HINGE\] = 65535/controls_a[CONTROL_INDEX_HINGE] = 328/' "${C}"
-setsid python3 -I /storage/.config/frieNDS/lid.py >>/var/log/frieNDS.log 2>&1 </dev/null &
+setsid python3 -I /storage/.config/frieNDS/lid.py >>/storage/.config/frieNDS/frieNDS.log 2>&1 </dev/null &

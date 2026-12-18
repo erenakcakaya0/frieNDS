@@ -68,7 +68,7 @@ run() { chroot "${R}" /sbin/su-exec friends /usr/bin/env ${ENV} "$@"; }
 H=$(( $(panel_size | cut -dx -f2) * 2 / 5 ))
 run /usr/bin/wvkbd-mobintl --hidden -L "${H}" >/dev/null 2>&1 &
 KB=$!; echo ${KB} > /tmp/frieNDS-wvkbd.pid
-python3 -I /storage/.config/frieNDS/browser_keys.py >> /var/log/frieNDS.log 2>&1 &
+python3 -I /storage/.config/frieNDS/browser_keys.py >> /storage/.config/frieNDS/frieNDS.log 2>&1 &
 KEYS=$!
 
 FLAGS="--ozone-platform=wayland --enable-wayland-ime --touch-events=enabled --no-first-run --no-default-browser-check

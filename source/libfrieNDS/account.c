@@ -4,7 +4,8 @@
 enum { PG_HOME, PG_GAMES, PG_ACH, PG_TIME, PG_FRIENDS, PG_AVATAR, PG_RA, PG_SETTINGS, PG_SETUP, PG_WELCOME, PG_REGISTER, PG_LOGIN, PG_VERIFY };
 void prepare(void);
 static int page, stack_[8], ny, selection[13];
-static bool quit_, dirty, theme_dirty, lang_changed;
+static bool quit_, dirty, theme_dirty, lang_changed, es_changed;
+static char look_pending[12], accent_pending[12]; // appearance chosen in Settings, written to ES when it restarts
 static SDL_Window *win_;
 static float scroll_y, speed, transition;
 static double last_refresh, toast_until;
@@ -116,7 +117,7 @@ static const struct {
 } LANGS[] = {{"tr", "tr_TR", "Türkçe"},  {"en", "en_US", "English"},   {"de", "de_DE", "Deutsch"},   {"fr", "fr_FR", "Français"},
              {"es", "es_ES", "Español"}, {"it", "it_IT", "Italiano"},  {"pt", "pt_BR", "Português"}, {"ru", "ru_RU", "Русский"},
              {"pl", "pl_PL", "Polski"},  {"nl", "nl_NL", "Nederlands"}};
-enum { S_LANG, S_HAPTICS, S_MENU, S_ANIM, S_SHAKE, S_SCRAPE, S_SCRAPE_NOW, S_RASYNC, S_UPDATE, S_BROWSER, S_UNINSTALL, S_DELETE, S_LOGOUT, S_COUNT };
+enum { S_LANG, S_LOOK, S_ACCENT, S_BRIGHT_LINK, S_BRIGHT_TOP, S_BRIGHT_BOTTOM, S_HAPTICS, S_MENU, S_ANIM, S_SHAKE, S_SCRAPE, S_SCRAPE_NOW, S_RASYNC, S_PANEL_STYLE, S_PANEL_ACTIONS, S_UPDATE, S_BROWSER, S_UNINSTALL, S_DELETE, S_LOGOUT, S_COUNT };
 static int row_count(void) {
   switch (page) {
   case PG_HOME: return 6;
@@ -472,6 +473,28 @@ static void change_setting(int i, int d) {
     lang_changed = true;
     break;
   }
+  case S_LOOK:
+  case S_ACCENT: { // shown here at once; the menu takes it when Settings is left (it restarts)
+    const char *const *keys = i == S_LOOK ? LOOK_KEYS : ACCENT_KEYS;
+    int n = i == S_LOOK ? 4 : 8, k = 0;
+    char *cur = i == S_LOOK ? look_pending : accent_pending;
+    for (int j = 0; j < n; j++)
+      if (!strcmp(keys[j], cur)) k = j;
+    snprintf(cur, 12, "%s", keys[(k + (d ? d : 1) + n) % n]);
+    theme_apply(look_pending, accent_pending);
+    es_changed = true;
+    break;
+  }
+  case S_BRIGHT_LINK: set_int("bright_link", !get_int("bright_link", 1)); break;
+  case S_BRIGHT_TOP:
+  case S_BRIGHT_BOTTOM: {
+    int p = i == S_BRIGHT_TOP ? TOP : BOTTOM, v = brightness_get(p);
+    v = CLAMP((v + 5) / 10 * 10 + (d ? d : 1) * 10, 10, 100);
+    if (!d && v == 100 && brightness_get(p) == 100) v = 10;
+    brightness_set(p, v);
+    if (get_int("bright_link", 1)) brightness_set(!p, v);
+    break;
+  }
   case S_HAPTICS:
     set_int("haptics", (get_int("haptics", 2) + d + 4) % 4);
     SDL_Delay(50);
@@ -486,6 +509,8 @@ static void change_setting(int i, int d) {
     notify(T("scrape_started"));
     break;
   case S_RASYNC: set_int("ra_sync", !get_int("ra_sync", 1)); break;
+  case S_PANEL_STYLE: set_int("panel_style", !get_int("panel_style", 0)); break;
+  case S_PANEL_ACTIONS: set_int("panel_actions", !get_int("panel_actions", 1)); break;
   case S_UPDATE: {
     const char *st = lookup(&tb_update, "state");
     if (!strcmp(st, "downloading") || !strcmp(st, "installing") || !strcmp(st, "checking")) break;
@@ -859,25 +884,38 @@ static void draw_row(int i, float y, float h, bool s) {
     break;
   }
   case PG_SETTINGS: {
-    static const char *A[] = {"set_lang",   "set_haptics",    "set_menuhaptics", "set_anim",   "set_shake",  "set_scrape",
-                              "set_scrape_now", "set_rasync", "set_update",      "set_browser", "set_uninstall", "set_delete", "set_logout"},
+    static const char *A[] = {"set_lang",   "set_look", "set_accent", "set_bright_link", "set_bright_top", "set_bright_bottom", "set_haptics",    "set_menuhaptics", "set_anim",   "set_shake",  "set_scrape",
+                              "set_scrape_now", "set_rasync", "set_panel_style", "set_panel_actions", "set_update", "set_browser",
+                              "set_uninstall", "set_delete", "set_logout"},
                       *TS[] = {"off", "light", "medium", "strong"}, *AS[] = {"off", "fast", "full"};
     draw_text(30, m, T(A[i]), 18,
               i == S_SCRAPE_NOW ? theme.accent
               : i >= S_UNINSTALL ? 0xD93A3AFF
                                 : theme.draw_text,
-              LEFT, true, i == S_LANG || i == S_HAPTICS || i == S_ANIM ? 330 : i == S_UPDATE || i == S_BROWSER ? 300 : 520);
+              LEFT, true, i == S_LANG || i == S_LOOK || i == S_ACCENT || i == S_BRIGHT_TOP || i == S_BRIGHT_BOTTOM || i == S_HAPTICS || i == S_ANIM || i == S_PANEL_STYLE ? 330 : i == S_UPDATE || i == S_BROWSER ? 300 : 520);
     if (i == S_UPDATE)
       draw_text(612, m, update_text(), 16, !strcmp(lookup(&tb_update, "state"), "available") ? theme.accent : theme.text_dim, RIGHT,
                 true, 290);
     else if (i == S_BROWSER) draw_text(612, m, browser_text(), 16, theme.text_dim, RIGHT, true, 290);
     if (i == S_LANG) draw_choice(m, LANGS[lang_index()].name_, s);
+    else if (i == S_LOOK || i == S_ACCENT) {
+      char k[32];
+      snprintf(k, sizeof k, i == S_LOOK ? "look_%s" : "accent_%s", i == S_LOOK ? look_pending : accent_pending);
+      draw_choice(m, T(k), s);
+    } else if (i == S_BRIGHT_LINK) draw_switch(562, m, get_int("bright_link", 1));
+    else if (i == S_BRIGHT_TOP || i == S_BRIGHT_BOTTOM) {
+      char b[16];
+      snprintf(b, sizeof b, "%d%%", brightness_get(i == S_BRIGHT_TOP ? TOP : BOTTOM));
+      draw_choice(m, b, s);
+    }
     else if (i == S_HAPTICS) draw_choice(m, T(TS[CLAMP(get_int("haptics", 2), 0, 3)]), s);
     else if (i == S_ANIM) draw_choice(m, T(AS[CLAMP(get_int("launch_anim", 2), 0, 2)]), s);
     else if (i == S_MENU) draw_switch(562, m, get_int("menu_haptics", 1));
     else if (i == S_SHAKE) draw_switch(562, m, get_int("shake", 1));
     else if (i == S_SCRAPE) draw_switch(562, m, get_int("scrape", 1));
     else if (i == S_RASYNC) draw_switch(562, m, get_int("ra_sync", 1));
+    else if (i == S_PANEL_STYLE) draw_choice(m, T(get_int("panel_style", 0) ? "panel_cards" : "panel_game"), s);
+    else if (i == S_PANEL_ACTIONS) draw_switch(562, m, get_int("panel_actions", 1));
     break;
   }
   }
@@ -1197,10 +1235,11 @@ static void draw_top(void) {
     break;
   }
   case PG_SETTINGS: {
-    static const char *A[] = {"set_lang",   "set_haptics",    "set_menuhaptics", "set_anim",   "set_shake",  "set_scrape",
-                              "set_scrape_now", "set_rasync", "set_update",      "set_browser", "set_uninstall", "set_delete", "set_logout"},
-                      *H[] = {"set_lang_h",   "set_haptics_h", "set_menuhaptics_h", "set_anim_h",    "set_shake_h",  "set_scrape_h",
-                              "set_scrape_h", "set_rasync_h",  "set_update_h",      "set_browser_h", "set_uninstall_h", "set_delete_h", "set_logout_h"};
+    static const char *A[] = {"set_lang",   "set_look", "set_accent", "set_bright_link", "set_bright_top", "set_bright_bottom", "set_haptics",    "set_menuhaptics", "set_anim",   "set_shake",  "set_scrape",
+                              "set_scrape_now", "set_rasync", "set_panel_style", "set_panel_actions", "set_update", "set_browser",
+                              "set_uninstall", "set_delete", "set_logout"},
+                      *H[] = {"set_lang_h",   "set_look_h", "set_accent_h", "set_bright_link_h", "set_bright_h", "set_bright_h", "set_haptics_h", "set_menuhaptics_h", "set_anim_h",    "set_shake_h",  "set_scrape_h",
+                              "set_scrape_h", "set_rasync_h",  "set_panel_style_h", "set_panel_actions_h", "set_update_h",      "set_browser_h", "set_uninstall_h", "set_delete_h", "set_logout_h"};
     int i = selection[PG_SETTINGS];
     draw_text_wrapped(320, 150, T(A[i]), 28, theme.draw_text, CENTER, true, 560, 2);
     draw_text_wrapped(320, 230, T(cloud_ && i == S_DELETE ? "set_delete_cloud_h" : H[i]), 18, theme.text_dim, CENTER, false, 540, 6);
@@ -1231,7 +1270,7 @@ static void on_dpad(int dx, int dy) {
     *s = y * 3 + x;
   } else if (dy) *s = n ? (*s + dy + n) % n : 0;
   else if (page == PG_AVATAR) change_avatar(*s, dx);
-  else if (page == PG_SETTINGS && (*s == S_LANG || *s == S_HAPTICS || *s == S_ANIM)) change_setting(*s, dx);
+  else if (page == PG_SETTINGS && (*s == S_LANG || *s == S_LOOK || *s == S_ACCENT || *s == S_BRIGHT_TOP || *s == S_BRIGHT_BOTTOM || *s == S_HAPTICS || *s == S_ANIM || *s == S_PANEL_STYLE)) change_setting(*s, dx);
   else if (n) *s = CLAMP(*s + dx * 6, 0, n - 1);
   if (*s != e || dx) {
     vibrate_menu();
@@ -1372,6 +1411,7 @@ static void draw_frame(void) {
     if (!single_panel) draw_top();
     draw_bottom();
   }
+  if (volume_osd_active()) volume_osd_draw();
   gfx_end();
   REAL(SDL_GL_SwapWindow)(win_);
 }
@@ -1393,7 +1433,9 @@ void profile_write(SDL_Window *w) {
 } // ilk acilista varsayilan avatar
 void account_run(SDL_Window *w) {
   win_ = w;
-  quit_ = theme_dirty = lang_changed = false;
+  quit_ = theme_dirty = lang_changed = es_changed = false;
+  es_setting("subset.gorunum", "acik", look_pending, sizeof look_pending);
+  es_setting("ThemeColorSet", "turkuaz", accent_pending, sizeof accent_pending);
   cloud_ = server_ready();
   deleting = waiting = asked = false;
   *form_mail = 0;
@@ -1446,15 +1488,15 @@ void account_run(SDL_Window *w) {
       last_refresh = z;
       refresh_tables();
     }
-    if (active_ || dirty) {
+    if (active_ || dirty || volume_osd_active()) {
       dirty = false;
       draw_frame();
     }
   }
   wipe_form();
   push_profile();
-  if (lang_changed) {
-    const char *a[] = {"/bin/sh", BASE_DIR "/restart-ui.sh", NULL};
+  if (lang_changed || es_changed) {
+    const char *a[] = {"/bin/sh", BASE_DIR "/restart-ui.sh", es_changed ? "set" : NULL, "subset.gorunum", look_pending, "ThemeColorSet", accent_pending, NULL};
     if (gfx_begin(win_)) {
       avatar_save_images();
       gfx_end();

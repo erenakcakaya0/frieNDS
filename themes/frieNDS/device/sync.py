@@ -39,9 +39,13 @@ class BadKey(Exception): pass
 class Refused(Exception): pass   # carries the key of the message shown on the screen
 
 
+LOG = f"{HOME}/frieNDS.log"
 def log(*a):
     try:
-        with open("/var/log/frieNDS.log", "a") as f: print(time.strftime("%F %T"), "sync:", *a, file=f)
+        if os.path.getsize(LOG) > 256 << 10: os.replace(LOG, LOG + ".1")
+    except OSError: pass
+    try:
+        with open(LOG, "a") as f: print(time.strftime("%F %T"), "sync:", *a, file=f)
     except OSError: pass
 
 def ini():
@@ -424,7 +428,7 @@ def cloud_job(f, *a):
 # ---------------------------------------------------------------- artwork and game info
 N = "Nintendo - "; S = "Sega - "
 SYSTEMS = {  # EmulationStation name: libretro names (thumbnails and metadata)
-    "nds": [N + "Nintendo DS"], "ndsiware": [N + "Nintendo DSi"], "gba": [N + "Game Boy Advance"], "gbc": [N + "Game Boy Color", N + "Game Boy"], "gb": [N + "Game Boy", N + "Game Boy Color"], "gbh": [N + "Game Boy Color", N + "Game Boy"], "gbah": [N + "Game Boy Advance"],
+    "nds": [N + "Nintendo DS"], "3dsnative": [N + "Nintendo 3DS"], "ndsiware": [N + "Nintendo DSi"], "gba": [N + "Game Boy Advance"], "gbc": [N + "Game Boy Color", N + "Game Boy"], "gb": [N + "Game Boy", N + "Game Boy Color"], "gbh": [N + "Game Boy Color", N + "Game Boy"], "gbah": [N + "Game Boy Advance"],
     "snes": [N + "Super Nintendo Entertainment System"], "sfc": [N + "Super Nintendo Entertainment System"], "snesh": [N + "Super Nintendo Entertainment System"], "nes": [N + "Nintendo Entertainment System"], "famicom": [N + "Nintendo Entertainment System"], "nesh": [N + "Nintendo Entertainment System"], "fds": [N + "Family Computer Disk System"],
     "n64": [N + "Nintendo 64"], "n64dd": [N + "Nintendo 64DD"], "gamecube": [N + "GameCube"], "wii": [N + "Wii"], "3ds": [N + "Nintendo 3DS"], "virtualboy": [N + "Virtual Boy"], "pokemini": [N + "Pokemon Mini"], "satellaview": [N + "Satellaview"], "sufami": [N + "Sufami Turbo"],
     "genesis": [S + "Mega Drive - Genesis"], "megadrive": [S + "Mega Drive - Genesis"], "megadrive-japan": [S + "Mega Drive - Genesis"], "genh": [S + "Mega Drive - Genesis"], "segacd": [S + "Mega-CD - Sega CD"], "megacd": [S + "Mega-CD - Sega CD"], "sega32x": [S + "32X"], "mastersystem": [S + "Master System - Mark III"], "gamegear": [S + "Game Gear"], "ggh": [S + "Game Gear"], "sg-1000": [S + "SG-1000"], "dreamcast": [S + "Dreamcast"], "saturn": [S + "Saturn"], "naomi": [S + "Naomi"],
@@ -441,9 +445,11 @@ SKIP_EXT = {".txt", ".xml", ".png", ".jpg", ".jpeg", ".mp4", ".srm", ".sav", ".s
 def cached(url, name, days=30):
     p = f"{DATA}/index/{name}"
     if os.path.exists(p) and time.time() - os.path.getmtime(p) < days * 86400: return open(p, encoding="utf-8", errors="replace").read()
-    b = get(url, 60)
-    os.makedirs(f"{DATA}/index", exist_ok=True)
-    with open(p, "wb") as f: f.write(b or b"")
+    b = get(url, 120)
+    if b:
+        os.makedirs(f"{DATA}/index", exist_ok=True)
+        with open(p + ".new", "wb") as f: f.write(b)
+        os.replace(p + ".new", p)
     return (b or b"").decode("utf-8", "replace")
 
 def norm(s):
@@ -471,6 +477,7 @@ class Library:
     GAME = re.compile(r"^game \(\n(.*?)^\)", re.S | re.M)
     def __init__(s, names, lang):
         s.names, s.lang, s.title, s.crc, s.serial, s.info, s.art, s.short = names, lang, {}, {}, {}, {}, {}, {}
+        s.art_failed = set()   # artwork kinds whose list could not be read this time: those games are tried again soon
         for n in names:
             if n not in ("MAME", "FBNeo - Arcade Games", "SNK - Neo Geo"):
                 for g in s.GAME.findall(cached(f"{META}/{'redump' if n in REDUMP else 'no-intro'}/{urllib.parse.quote(n)}.dat", n + ".names")):
@@ -493,8 +500,13 @@ class Library:
                         if v: i.setdefault(k, v[1])
             for kind in ("Named_Boxarts", "Named_Snaps"):
                 try: page = cached(f"{THUMBS}/{urllib.parse.quote(n)}/{kind}/", f"{n}.{kind}")
-                except (Offline, BadKey) as e: log("artwork list not available:", n, kind, e); continue
-                for h in re.findall(r'href="([^"?/]+\.png)"', page):
+                except (Offline, BadKey) as e: log("artwork list not available:", n, kind, e); s.art_failed.add(kind); continue
+                found = re.findall(r'href="([^"?/]+\.png)"', page)
+                if not found and "Index of" not in page:
+                    log("artwork list unreadable:", n, kind, len(page)); s.art_failed.add(kind)
+                    try: os.unlink(f"{DATA}/index/{n}.{kind}")
+                    except OSError: pass
+                for h in found:
                     t = html.unescape(urllib.parse.unquote(h))[:-4]; s.art.setdefault(kind, {}).setdefault(norm(t), []).append((t, n))
     def find(s, path, rom):
         stem = os.path.splitext(rom)[0]
@@ -555,10 +567,13 @@ def language():
     except (OSError, TypeError): return "en"
 
 def systems():
+    out = []
+    try: out = [(s.findtext("name"), s.findtext("path"), set((s.findtext("extension") or "").lower().split())) for s in ET.parse(f"{ES_CFG}/es_systems_frieNDS.cfg").getroot()]
+    except (OSError, ET.ParseError): pass
     for p in (f"{ES_CFG}/es_systems.cfg", "/etc/emulationstation/es_systems.cfg", "/usr/config/emulationstation/es_systems.cfg"):
-        try: return [(s.findtext("name"), s.findtext("path"), set((s.findtext("extension") or "").lower().split())) for s in ET.parse(p).getroot()]
+        try: return [(s.findtext("name"), s.findtext("path"), set((s.findtext("extension") or "").lower().split())) for s in ET.parse(p).getroot()] + out
         except (OSError, ET.ParseError): continue
-    return []
+    return out
 
 def roms(path, exts):
     for d, sub, files in os.walk(path):
@@ -585,7 +600,8 @@ def scrape(force=False):
             g = have.get(r); t = lambda k: (g.findtext(k) or "") if g is not None else ""
             ok = lambda k: bool(t(k)) and os.path.exists(os.path.join(path, t(k)))
             need = {k for k, v in (("image", ok("image")), ("thumbnail", ok("thumbnail")), ("desc", t("desc")), ("genre", t("genre")), ("developer", t("developer")), ("publisher", t("publisher")), ("releasedate", t("releasedate")), ("players", t("players"))) if not v}
-            if need & {"image", "thumbnail", "desc", "genre"} and (force or time.time() - state.get(r, 0) > 45 * 86400): l.append((r, need, t("name")))
+            wait = (3 if need & {"image", "thumbnail"} else 45) * 86400   # missing pictures are looked for again after 3 days
+            if need & {"image", "thumbnail", "desc", "genre"} and (force or time.time() - state.get(r, 0) > wait): l.append((r, need, t("name")))
         if l: todo.append((name, path, l)); total += len(l)
     try:
         for name, path, l in todo:
@@ -618,7 +634,9 @@ def scrape(force=False):
                     found += 1
                     if not shown or shown == stem: g["name"] = re.sub(r"\s*[\(\[].*", "", title) or stem
                     batch.append(g)
-                done += 1; state[rom] = int(time.time())
+                done += 1
+                missing = {{"image": "Named_Snaps", "thumbnail": "Named_Boxarts"}[k] for k in ("image", "thumbnail") if k in need and k not in g}
+                if not missing & lib.art_failed: state[rom] = int(time.time())   # a failed artwork list is no reason to wait
                 if len(batch) >= 8: push(name, batch); batch = []
                 if done % 4 == 0: status(scrape=f"{done}/{total}")
             if batch: push(name, batch)
@@ -872,6 +890,76 @@ def app_remove(name):
     kv_set("apps.tsv", chromium="none", chromium_progress="")
 
 
+# ---------------------------------------------------------------- 3DS menu for Pocket Native games in Ports
+THREE_DS = os.environ.get("FRIENDS_3DS", "/storage/roms/frieNDS/3ds")
+IS_3DS = re.compile(rb"pocket[ _-]?native|pocketnative|azahar|lime3ds|citra|borked3ds|\.3ds\b|\.cci\b|\.cia\b", re.I)
+
+def ports_3ds(undo=False):
+    """Pocket Native (and other 3DS) launchers in Ports get their own 3DS menu: a small launcher per game in
+    roms/frieNDS/3ds that starts the original, and the original is hidden in Ports. Other ports stay where they are.
+    Prints the EmulationStation <system> for the menu (nothing when there are no 3DS games)."""
+    found = []
+    if not undo:
+        try: names = sorted(os.listdir(PORTS))
+        except OSError: names = []
+        for f in names:
+            p = os.path.join(PORTS, f)
+            if not f.lower().endswith(".sh") or f.startswith(".") or not os.path.isfile(p) or f in ("frieNDS.sh", "Chromium.sh"): continue
+            try: head = open(p, "rb").read(65536)
+            except OSError: continue
+            if IS_3DS.search(head) and f != "PortMaster.sh": found.append(f)
+    os.makedirs(THREE_DS, exist_ok=True)
+    keep = set(found)
+    for f in os.listdir(THREE_DS):   # launchers of games that are gone
+        if f.endswith(".sh") and f not in keep:
+            try: os.unlink(os.path.join(THREE_DS, f))
+            except OSError: pass
+    for f in found:
+        w = os.path.join(THREE_DS, f); body = f'#!/bin/bash\n# frieNDS: starts the game from Ports\nexec bash "{PORTS}/{f}" "$@"\n'
+        try:
+            if open(w).read() == body: continue
+        except OSError: pass
+        with open(w, "w") as x: x.write(body)
+        os.chmod(w, 0o755)
+    # hide them in Ports (and show again what frieNDS hid before but is no longer a 3DS game); ES is not running now
+    mark = f"{DATA}/hidden-ports.txt"
+    try: before = set(open(mark, encoding="utf-8").read().split("\n")) - {""}
+    except OSError: before = set()
+    gl = f"{PORTS}/gamelist.xml"
+    try: tree = ET.parse(gl); root = tree.getroot()
+    except (OSError, ET.ParseError): tree, root = None, None
+    if root is None and keep:
+        root = ET.Element("gameList"); tree = ET.ElementTree(root)
+    changed = False
+    if root is not None:
+        games = {os.path.basename(g.findtext("path") or ""): g for g in root.iter("game")}
+        for f in keep | before:
+            g = games.get(f)
+            if f in keep:
+                if g is None: g = ET.SubElement(root, "game"); ET.SubElement(g, "path").text = "./" + f; ET.SubElement(g, "name").text = f[:-3]
+                if g.findtext("hidden") != "true":
+                    h = g.find("hidden") if g.find("hidden") is not None else ET.SubElement(g, "hidden"); h.text = "true"; changed = True
+            elif g is not None and g.find("hidden") is not None:
+                g.remove(g.find("hidden")); changed = True
+        if changed:
+            tree.write(gl + ".new", encoding="utf-8", xml_declaration=True); os.replace(gl + ".new", gl)
+    with open(mark, "w", encoding="utf-8") as x: x.write("\n".join(sorted(keep)) + "\n")
+    if keep: log(f"3DS menu: {len(keep)} games")
+    if keep and not undo:
+        cmd = ""
+        for c in (f"{ES_CFG}/es_systems.cfg", "/etc/emulationstation/es_systems.cfg", "/usr/config/emulationstation/es_systems.cfg"):
+            try:
+                for x in ET.parse(c).getroot():
+                    if x.findtext("name") == "ports": cmd = x.findtext("command") or ""
+            except (OSError, ET.ParseError): continue
+            if cmd: break
+        cmd = (cmd or "/usr/bin/bash %ROM%").replace("%SYSTEM%", "ports")   # started exactly like a port
+        e = lambda v: html.escape(v, quote=False)
+        print(f"<system><name>3dsnative</name><fullname>Nintendo 3DS</fullname><manufacturer>Nintendo</manufacturer><release>2011</release>"
+              f"<hardware>portable</hardware><path>{e(THREE_DS)}</path><extension>.sh .SH</extension><command>{e(cmd)}</command>"
+              f"<platform>ports</platform><theme>3ds</theme></system>")
+    return 0
+
 def main(a):
     os.makedirs(IMG, exist_ok=True); job = a[0] if a else ""; arg = a[1] if len(a) > 1 else ""
     if job == "boot":
@@ -905,6 +993,14 @@ def main(a):
     elif job == "link-start": cloud_job(link_start, arg)
     elif job == "link-check": cloud_job(link_check)
     elif job == "link-remove": cloud_job(link_remove)
+    elif job == "notice":   # the menu came up on one screen because of a problem: say so once it is running
+        for _ in range(30):
+            time.sleep(4)
+            try: urllib.request.urlopen(f"{ES_API}/caps", timeout=3).read()
+            except urllib.error.HTTPError: pass
+            except (OSError, urllib.error.URLError): continue
+            es_notify(text("stock_notice", why=arg)); break
+    elif job == "ports-3ds": return ports_3ds(undo=arg == "undo")
     elif job == "update-check": update_check()
     elif job == "update-apply": update_apply()
     elif job == "update-rollback": return update_rollback()

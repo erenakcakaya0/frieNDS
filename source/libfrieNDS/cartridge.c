@@ -1,5 +1,12 @@
 #include "common.h"
 // Oyun acilis animasyonu. Dunya: ust panel y 0-480, alt panel y 480-960 (tek panelde ikisi ust uste).
+static const char *look_asset(const char *base) { // the picture for the current look (cart_warm...)
+  static char b[4][64];
+  static int k;
+  k = (k + 1) & 3;
+  snprintf(b[k], sizeof b[k], "%s_%s", base, *theme.look ? theme.look : "light");
+  return b[k];
+}
 static float smooth(float t) {
   t = CLAMP(t, 0.f, 1.f);
   return t * t * t * (t * (6 * t - 15) + 10);
@@ -55,7 +62,7 @@ void draw_cartridge(float x, float y, float size, float angle, float squeeze, Te
     if (!i.id) i = asset("icons/_default");
     draw_rotated(i, x, y, 76 * b, 76 * b, angle, squeeze, 0, -5 * b, 0xFFFFFF00 | (int)(a * 255), NULL);
   }
-  draw_rotated(asset(theme.dark_ ? "cartridge/cart_dark" : "cartridge/cart_light"), x, y, size, size, angle, squeeze, 0, 0,
+  draw_rotated(asset(look_asset("cartridge/cart")), x, y, size, size, angle, squeeze, 0, 0,
                0xFFFFFF00 | (int)(a * 255), NULL);
 }
 
@@ -85,7 +92,7 @@ void cartridge_play(SDL_Window *w, const char *name_, const char *sysname_, cons
   if (!gfx_begin(w)) return;
   Tex cover = tex(shot);
   asset("cartridge/slot_back");
-  asset(theme.dark_ ? "cartridge/slot_front_dark" : "cartridge/slot_front_light");
+  asset(look_asset("cartridge/slot_front"));
   text_width(name_, 25, true);
   Uint8 *wav = NULL;
   SDL_AudioDeviceID sd = sound_start(kip == 1, &wav);
@@ -133,7 +140,7 @@ void cartridge_play(SDL_Window *w, const char *name_, const char *sysname_, cons
       draw_cartridge(d.x, d.y, d.size, d.angle, d.squeeze, cover, sysname_, smooth(ramp(t, 0, .12)));
       panel_offset(0, sar);
       if (p == BOTTOM) {
-        draw_tex(asset(theme.dark_ ? "cartridge/slot_front_dark" : "cartridge/slot_front_light"), 0, 388 + slot_y, 640, 93, 0xFFFFFFFF);
+        draw_tex(asset(look_asset("cartridge/slot_front")), 0, 388 + slot_y, 640, 93, 0xFFFFFFFF);
         float i = t > T_SEAT ? expf(-5 * (t - T_SEAT)) : 0;
         if (i > .02f) box(206, 434, 228, 3, 1.5f, fade(theme.accent, i));
       }

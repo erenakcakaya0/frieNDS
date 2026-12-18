@@ -66,7 +66,7 @@ run)
   sway_cmd input "${TOUCH}" calibration_matrix 1 0 0 0 1 0
   log "companion: start (port ${PORT})"
   SDL_VIDEODRIVER=wayland SDL_VIDEO_WAYLAND_WMCLASS=frieNDS-companion FRIENDS_THEME="$(theme_dir)" FRIENDS_TOP="${TOP}" \
-    nice -n 5 "${D}/frieNDS-companion" --port "${PORT}" --size "$(panel_size)" >> /var/log/frieNDS.log 2>&1 &
+    nice -n 5 "${D}/frieNDS-companion" --port "${PORT}" --size "$(panel_size)" >> /storage/.config/frieNDS/frieNDS.log 2>&1 &
   PID=$!
   # the window rules in the Sway config put it on the bottom screen; repeat them here in case the config is older
   sleep 1

@@ -267,6 +267,13 @@ static bool parse_mon(const uint8_t *m, Mon *o) {
   o->hp = u16(m + 86);
   o->maxhp = u16(m + 88);
   for (int i = 0; i < 5; i++) o->stats[i] = u16(m + 90 + i * 2);
+  o->pid = pid;
+  memcpy(o->nick_raw, m + 8, 10);
+  o->nick_raw[10] = 0xFF;
+  {
+    const uint8_t *gr = rom(SPECIES_INFO + o->species * 28 + 0x10, 1);
+    o->gender = !gr || *gr == 0xFF ? 2 : *gr == 0xFE ? 1 : *gr == 0 ? 0 : *gr > (pid & 0xFF) ? 1 : 0;
+  }
   decode(m + 8, 10, o->nick, sizeof o->nick);
   // a nickname that is just the species name in capitals is shown like the species name
   char up[32];
@@ -294,6 +301,57 @@ static void parse_battle_mon(const uint8_t *b, Mon *o) {
   title_case(up);
   if (o->species && o->species < NUM_SPECIES && !strcasecmp(up, species_name(o->species)))
     snprintf(o->nick, sizeof o->nick, "%s", species_name(o->species));
+}
+
+static uint32_t map_header(int group, int num) {
+  const uint8_t *p = group >= 0 && group < 34 ? rom(MAP_GROUPS + group * 4, 4) : NULL;
+  if (!p) return 0;
+  uint32_t g = u32(p);
+  if (g < 0x08000000 || g >= 0x0A000000 || num < 0 || num > 120) return 0;
+  if (!(p = rom(g + num * 4, 4))) return 0;
+  uint32_t h = u32(p);
+  return h >= 0x08000000 && h < 0x0A000000 ? h : 0;
+}
+
+// InitMapBasedOnPlayerLocation (region_map.c), without the few special-cased routes
+static void map_cell(Game *g, const uint8_t *s1a) {
+  uint8_t hd[0x1C];
+  g->map_cx = g->map_cy = -1;
+  if (ra_read(MAP_HEADER, hd, sizeof hd) != sizeof hd) return;
+  uint8_t ms = hd[0x14], type = hd[0x17];
+  uint32_t layout = u32(hd);
+  int x = (int16_t)u16(s1a), y = (int16_t)u16(s1a + 2), w = 1, h = 1;
+  const uint8_t *warp = NULL;
+  if (type == 4 || type == 7) { // underground: the place the player would escape to
+    if (hd[0x1A] & 2) warp = s1a + 0x24;
+    else x = y = 0, layout = 0;
+  } else if (type == 9)
+    warp = s1a + 0x14;
+  else if (type == 8)
+    warp = ms != 0x57 ? s1a + 0x24 : s1a + 0x14;
+  if (warp) {
+    uint32_t wh = map_header((int8_t)warp[0], (int8_t)warp[1]);
+    const uint8_t *p = wh ? rom(wh, 0x1C) : NULL;
+    if (!p) return;
+    layout = u32(p);
+    if (type != 8 || ms == 0x57) ms = p[0x14];
+    x = (int16_t)u16(warp + 4), y = (int16_t)u16(warp + 6);
+  }
+  if (layout) {
+    const uint8_t *l = rom(layout, 8);
+    if (!l) return;
+    w = (int)u32(l), h = (int)u32(l + 4);
+  }
+  if (ms >= NUM_MAPSEC) return;
+  const uint8_t *e = rom(REGION_MAP + ms * 8, 4);
+  if (!e || !e[2] || !e[3]) return;
+  int sx = w / e[2], sy = h / e[3];
+  if (sx < 1) sx = 1;
+  if (sy < 1) sy = 1;
+  x = x < 0 ? 0 : x / sx, y = y < 0 ? 0 : y / sy;
+  if (x >= e[2]) x = e[2] - 1;
+  if (y >= e[3]) y = e[3] - 1;
+  g->map_cx = e[0] + x + 1, g->map_cy = e[1] + y + 2;
 }
 
 static uint8_t map_mapsec(int group, int num) {
@@ -364,7 +422,9 @@ void emerald_poll(Game *g) {
   g->seen = popcount(s2 + 0x18 + 0x44, 49);
   g->owned = popcount(s2 + 0x18 + 0x10, 49);
   uint32_t key = u32(s2 + 0xAC);
-  h = fnv(s2, 0x12, h);
+  g->frame_type = s2[0x14] >> 3 & 31;
+  g->sb1 = sb1, g->sb2 = sb2, g->key = key;
+  h = fnv(s2, 0x15, h);
   h = fnv(s2 + 0x18, 0x78, h);
   // SaveBlock1: position, money, bag, badges
   uint8_t s1a[0x30], money[4], bag[0x848 - 0x560], flags[2];
@@ -377,14 +437,15 @@ void emerald_poll(Game *g) {
   g->badges = (flags[0] >> 7 | flags[1] << 1) & 0xFF;
   uint8_t fl;
   if (ra_read(sb1 + 0x1270 + 0x861 / 8, &fl, 1) == 1) g->has_dex = fl >> (0x861 % 8) & 1;
-  static const int off[POCKET_COUNT] = {0x000, 0x0F0, 0x130, 0x230, 0x078}, cap[POCKET_COUNT] = {30, 16, 64, 46, 30};
+  static const int cap[POCKET_COUNT] = {30, 16, 64, 46, 30};
+  const int *off = POCKET_OFFSET;
   for (int p = 0; p < POCKET_COUNT; p++) {
     g->pocket_n[p] = 0;
     for (int i = 0; i < cap[p]; i++) {
       const uint8_t *s = bag + off[p] + i * 4;
       uint16_t id = u16(s), q = u16(s + 2) ^ (key & 0xFFFF);
       if (!id) continue;
-      g->pocket[p][g->pocket_n[p]++] = (Slot){id, q};
+      g->pocket[p][g->pocket_n[p]++] = (Slot){id, q, (uint8_t)i};
     }
   }
   h = fnv(money, 4, h);
@@ -394,6 +455,8 @@ void emerald_poll(Game *g) {
   uint8_t ms;
   if (ra_read(MAP_HEADER + 0x14, &ms, 1) == 1) g->mapsec = ms;
   g->heal_mapsec = map_mapsec((int8_t)s1a[0x1C], (int8_t)s1a[0x1D]);
+  map_cell(g, s1a);
+  h = fnv((const uint8_t *)&g->map_cx, 2, h);
   h = fnv(&g->mapsec, 1, h);
   h = fnv(s1a, 4, h);
   // party

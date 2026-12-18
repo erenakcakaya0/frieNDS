@@ -7,7 +7,7 @@ void *real_symbol(const char *name_) {
   return p;
 }
 void log_line(const char *b, ...) {
-  FILE *f = fopen("/var/log/frieNDS.log", "a");
+  FILE *f = fopen("/storage/.config/frieNDS/frieNDS.log", "a");
   if (!f) return;
   char z[32];
   time_t t = time(NULL);

@@ -251,6 +251,8 @@ RENK = [("turkuaz", "Turkuaz", "0FA3B8", "0B6E86"), ("mavi", "Mavi", "2C7BE0", "
 for k, _, a, b in RENK: degisken(f"colors/{COLOR_FILE[k]}.xml", ana=a, ana2=b, ana_yazi="FFFFFF")
 degisken("colors/light.xml", tema="light", yazi="2E343C", yazi2="6B7480", cizgi="B4BAC4", ayrac="E1E4E9", yuva="EDEFF2", isaret1="E0D8D8", isaret2="E8D8D8", isaret3="F0D8D8")
 degisken("colors/dark.xml", tema="dark", yazi="F1F3F5", yazi2="A8B0BB", cizgi="6A727F", ayrac="3B4048", yuva="3A3F47", isaret1="302828", isaret2="382828", isaret3="402828")
+degisken("colors/warm.xml", tema="warm", yazi="4A3626", yazi2="8A735C", cizgi="CDB894", ayrac="EADCC6", yuva="F3E8D6", isaret1="E4DCDC", isaret2="ECDCDC", isaret3="F4DCDC")
+degisken("colors/night.xml", tema="night", yazi="E6E8EB", yazi2="8C939D", cizgi="4A505A", ayrac="24272D", yuva="1C1F24", isaret1="181010", isaret2="201010", isaret3="281010")
 degisken("colors/empty.xml", _bos="1")
 
 # tema degisimi / liste yenileme sirasindaki yukleme ekrani
@@ -271,6 +273,7 @@ RENK_AD = dict(turkuaz="Turquoise|Turkuaz|Türkis|Turquoise|Turquesa|Turchese|Tu
 SECENEK = {  # degisken: en tr de fr es it pt ru pl nl
     "s_renk": "Accent color|Favori renk|Akzentfarbe|Couleur|Color|Colore|Cor|Цвет|Kolor|Accentkleur", "s_gorunum": "Appearance|Görünüm|Darstellung|Apparence|Apariencia|Aspetto|Aparência|Оформление|Wygląd|Weergave",
     "s_acik": "Light|Açık|Hell|Clair|Claro|Chiaro|Claro|Светлое|Jasny|Licht", "s_koyu": "Dark|Koyu|Dunkel|Sombre|Oscuro|Scuro|Escuro|Тёмное|Ciemny|Donker",
+    "s_sicak": "Warm|Sıcak|Warm|Chaud|Cálido|Caldo|Quente|Тёплое|Ciepły|Warm", "s_gece": "Night|Gece|Nacht|Nuit|Noche|Notte|Noite|Ночь|Noc|Nacht",
     "s_ust": "Top screen (main menu)|Üst ekran (ana menü)|Oberer Bildschirm|Écran du haut|Pantalla superior|Schermo superiore|Tela de cima|Верхний экран|Górny ekran|Bovenste scherm",
     "s_oyunlar": "Game artwork|Oyun görselleri|Spielbilder|Images des jeux|Imágenes de juegos|Immagini dei giochi|Imagens dos jogos|Картинки игр|Grafiki z gier|Spelbeelden", "s_foto": "My photo|Kendi fotoğrafım|Eigenes Foto|Ma photo|Mi foto|La mia foto|Minha foto|Моё фото|Moje zdjęcie|Mijn foto",
     "s_sade": "Plain (fastest)|Sade (en hızlı)|Schlicht (schnellste)|Simple (rapide)|Simple (rápida)|Semplice (veloce)|Simples (rápida)|Простой (быстрее)|Prosty (najszybszy)|Eenvoudig (snelst)",
@@ -284,7 +287,7 @@ t = [BAS + '<theme defaultView="gamecarousel" defaultTransition="instant">', "  
      *[f'  <variables{"" if i == 0 else f""" lang="{d}" """.rstrip()}>' + "".join(f"<{k}>{v.split('|')[i]}</{k}>" for k, v in SECENEK.items()) + "</variables>" for i, d in enumerate(DILLER)],
      '  <subset name="colorset" displayName="${s_renk}">']
 t += [f'    <include name="{k}" displayName="${{r_{k}}}">./colors/{COLOR_FILE[k]}.xml</include>' for k, g, *_ in RENK]
-t += ["  </subset>", '  <subset name="gorunum" displayName="${s_gorunum}">', '    <include name="acik" displayName="${s_acik}">./colors/light.xml</include>', '    <include name="koyu" displayName="${s_koyu}">./colors/dark.xml</include>', "  </subset>",
+t += ["  </subset>", '  <subset name="gorunum" displayName="${s_gorunum}">', '    <include name="acik" displayName="${s_acik}">./colors/light.xml</include>', '    <include name="koyu" displayName="${s_koyu}">./colors/dark.xml</include>', '    <include name="sicak" displayName="${s_sicak}">./colors/warm.xml</include>', '    <include name="gece" displayName="${s_gece}">./colors/night.xml</include>', "  </subset>",
       '  <subset name="ust_ekran" displayName="${s_ust}">', '    <include name="oyunlar" displayName="${s_oyunlar}">./colors/empty.xml</include>', '    <include name="foto" displayName="${s_foto}">./colors/empty.xml</include>', '    <include name="sade" displayName="${s_sade}">./colors/empty.xml</include>', "  </subset>",
       '  <subset name="video" displayName="${s_video}">', '    <include name="kapali" displayName="${s_kapali}">./colors/empty.xml</include>', '    <include name="acik" displayName="${s_ac}">./colors/empty.xml</include>', "  </subset>"]
 t += [f'  <include if="{v}">./layouts/{LAYOUT_FILE[k]}.xml</include>' for k, v in kip.items()]

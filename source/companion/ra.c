@@ -1,4 +1,4 @@
-// RetroArch network command client: READ_CORE_MEMORY only (never writes).
+// RetroArch network command client: READ_CORE_MEMORY, and WRITE_CORE_MEMORY for the optional item use (actions.c).
 #include <arpa/inet.h>
 #include <poll.h>
 #include <stdio.h>
@@ -77,6 +77,28 @@ int ra_read(uint32_t addr, void *buf, int n) {
     if (r < 0) return r == -3 ? -1 : r;
   }
   return n;
+}
+
+int ra_write(uint32_t addr, const void *buf, int n) {
+  if (n <= 0 || n > 64 || sock_ < 0) return -1;
+  const uint8_t *b = buf;
+  char q[64 + 64 * 3], r[256];
+  int ql = snprintf(q, sizeof q, "WRITE_CORE_MEMORY %x", addr);
+  for (int i = 0; i < n; i++) ql += snprintf(q + ql, sizeof q - ql, " %02X", b[i]);
+  q[ql++] = '\n';
+  while (recv(sock_, r, sizeof r, MSG_DONTWAIT) > 0) {}
+  if (sendto(sock_, q, ql, 0, (struct sockaddr *)&to_, sizeof to_) < 0) return -1;
+  struct pollfd p = {sock_, POLLIN, 0};
+  while (poll(&p, 1, 300) > 0) {
+    int l = recv(sock_, r, sizeof r - 1, 0);
+    if (l <= 0) break;
+    r[l] = 0;
+    unsigned a;
+    int k, used = 0;
+    if (sscanf(r, "WRITE_CORE_MEMORY %x%n", &a, &used) != 1 || a != addr) continue;
+    return sscanf(r + used, "%d", &k) == 1 && k == n ? n : -3;
+  }
+  return -1; // no answer: do not assume it was written
 }
 
 // ROM never changes while the game runs: 4 KiB pages are fetched once.

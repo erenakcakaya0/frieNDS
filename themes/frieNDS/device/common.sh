@@ -7,7 +7,11 @@ KWIN_RULES=/run/rocknix/kwin/kwinrulesrc
 TOUCH="1046:911:Goodix_Capacitive_TouchScreen"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/var/run/0-runtime-dir}"
 
-log() { echo "$(date '+%F %T') $*" >> /var/log/frieNDS.log; }
+LOG=/storage/.config/frieNDS/frieNDS.log   # kept across reboots (/var/log is emptied at every start)
+log() {
+  [ "$(stat -c %s "${LOG}" 2>/dev/null || echo 0)" -gt 262144 ] && mv -f "${LOG}" "${LOG}.1"
+  echo "$(date '+%F %T') $*" >> "${LOG}"
+}
 es_get() { sed -n "s/.*name=\"$1\" value=\"\([^\"]*\)\".*/\1/p" "${ES_CFG}" 2>/dev/null | head -n1; }
 es_del() { [ -f "${ES_CFG}" ] && sed -i "/name=\"$1\" /d" "${ES_CFG}"; }
 es_set() { # type name value

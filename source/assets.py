@@ -65,7 +65,14 @@ PAL = {
                  kenar="#C3C8D0", ray0="#D5DAE0", ray1="#EDF0F3", rayk="#BCC2CB", tepsi0="#F7F8FA", tepsi1="#D8DCE2", durum="#FFFFFF"),
     "dark": dict(u0="#33373D", u1="#1B1E22", a0="#2C3036", a1="#1D2024", cz="#FFFFFF", cza=.018, kart="#3A3F47",
                  kenar="#555C67", ray0="#16181B", ray1="#23272C", rayk="#0E1012", tepsi0="#343941", tepsi1="#22262B", durum="#25282D"),
+    # warm: cream paper and soft browns
+    "warm": dict(u0="#FBF4E8", u1="#EADBC4", a0="#FFF9EF", a1="#F1E5D2", cz="#5A3A10", cza=.03, kart="#FFFBF4", hl=.55,
+                 kenar="#D9C6A8", ray0="#E5D5BC", ray1="#F5EBDB", rayk="#CDB894", tepsi0="#FAF2E5", tepsi1="#E6D6BD", durum="#FFF8EE"),
+    # night: near black, easy on the eyes in the dark
+    "night": dict(u0="#111216", u1="#050506", a0="#0E0F12", a1="#050506", cz="#FFFFFF", cza=.012, kart="#1A1C21",
+                  kenar="#30343B", ray0="#000000", ray1="#0B0C0E", rayk="#000000", tepsi0="#15171B", tepsi1="#0A0B0D", durum="#0C0D10"),
 }
+PAL["light"]["hl"] = .55
 
 
 def panel(p, ust):
@@ -127,7 +134,7 @@ def bottom_row(c, p):
     c.fill()
     c.set_source_rgba(*rgb(p["rayk"]))
     c.rectangle(0, 158, 640, 1.5); c.fill()
-    c.set_source_rgba(1, 1, 1, .55 if p is PAL["light"] else .06)
+    c.set_source_rgba(1, 1, 1, p.get("hl", .06))
     c.rectangle(0, 336, 640, 1.5); c.fill()
     # konusma balonu
     x, y, w, h, r = 30, 16, 580, 108, 24
@@ -220,7 +227,8 @@ def beyaz(c): c.paint()
 maske("white", 4, 4, beyaz, 1)
 
 # oyun yuvasi: kapagin arkasindaki kart (acik/koyu) ve kapaksiz oyun icin kartus
-for ad, (k0, k1, kn) in {"light": ("#FFFFFF", "#E6E9ED", "#B4BAC4"), "dark": ("#454B54", "#2F343B", "#6A727F")}.items():
+for ad, (k0, k1, kn) in {"light": ("#FFFFFF", "#E6E9ED", "#B4BAC4"), "dark": ("#454B54", "#2F343B", "#6A727F"),
+                         "warm": ("#FFFBF4", "#EFE2CC", "#CDB894"), "night": ("#22252B", "#15171B", "#3D424B")}.items():
     f, c = surf(156, 156, 2)
     rr(c, 2, 2, 152, 152, 28); vgrad(c, 0, 156, rgb(k0), rgb(k1)); c.fill_preserve()
     c.set_source_rgba(*rgb(kn)); c.set_line_width(2.4); c.stroke()
@@ -236,7 +244,7 @@ def kartus_gri(c): c.set_source_rgba(*rgb("#98A1AE")); kartus(c)
 maske("cartridge_gray", 120, 120, kartus_gri)
 
 # ------------------------------------------------------------------ menu parcalari
-for ad, (bg, kn) in {"light": ("#FDFDFE", "#B9BFC9"), "dark": ("#2A2E34", "#5A616C")}.items():
+for ad, (bg, kn) in {"light": ("#FDFDFE", "#B9BFC9"), "dark": ("#2A2E34", "#5A616C"), "warm": ("#FFFAF2", "#D2BE9E"), "night": ("#131519", "#3A3F48")}.items():
     f, c = surf(96, 96)
     rr(c, 4, 4, 88, 88, 20); c.set_source_rgba(*rgb(bg)); c.fill_preserve(); c.set_source_rgba(*rgb(kn)); c.set_line_width(2.4); c.stroke()
     save(f, f"{G}/menu/frame_{ad}.png")
@@ -364,8 +372,8 @@ def ses(ad, parcalar, sure, kazanc=.30, hiz=22050):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(hiz)
         w.writeframes(b"".join(struct.pack("<h", int(max(-1, min(1, v * kazanc)) * 32000)) for v in buf))
 
-ses("gezin", [(0, 1480, 1320, .045, .8)], .06)
-ses("geri", [(0, 880, 620, .10, .8), (.045, 620, 520, .10, .6)], .16)
+ses("navigate", [(0, 1480, 1320, .045, .8)], .06)
+ses("back", [(0, 880, 620, .10, .8), (.045, 620, 520, .10, .6)], .16)
 ses("menu", [(0, 780, 1040, .09, .8)], .12)
-ses("baslat", [(0, 784, 784, .13, .8), (.075, 1047, 1047, .13, .8), (.15, 1568, 1568, .34, .9)], .52)
+ses("start", [(0, 784, 784, .13, .8), (.075, 1047, 1047, .13, .8), (.15, 1568, 1568, .34, .9)], .52)
 print(len(S), "ikon")
