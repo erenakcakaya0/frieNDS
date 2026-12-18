@@ -704,7 +704,7 @@ static void ini_load(void) {
   set_pause_game = !(b && find(b, "pause_game", v, sizeof v) && *v == '0');
   free(b);
 }
-static void ini_save(void) {
+static __attribute__((unused)) void ini_save(void) {
   char p[400];
   snprintf(p, sizeof p, "%s/music.ini", dir_());
   FILE *f = fopen(p, "w");
@@ -1012,13 +1012,16 @@ static void bottom_screen(void) {
       float y = y0 + 8 + i * 96;
       bool sel = set_sel == i;
       card(X(12), Y(y), 616 * S, 86 * S, 16 * S, th.card, sel ? th.accent : th.line);
-      text_fit(X(32), Y(y + 14), 19, true, th.text, T(k[i]), 470 * S, 0);
+      text_fit(X(32), Y(y + 14), 19, true, i < 2 ? th.dim : th.text, T(k[i]), 440 * S, 0);
       char hint[300];
       if (i == 2 && *sk_user) snprintf(hint, sizeof hint, "%s: %s", T("mus_sk_user"), sk_user);
       else snprintf(hint, sizeof hint, "%s", T(h[i]));
       text_fit(X(32), Y(y + 48), 14, false, th.dim, hint, (i < 2 ? 480 : 570) * S, 0);
-      if (i == 0) toggle_sw(544, y + 26, st.background);
-      if (i == 1) toggle_sw(544, y + 26, set_pause_game);
+      if (i < 2) { // background play and the in-game panel: coming soon
+        float cw = text_w(15, true, T("mus_soon")) / S + 28;
+        rrect(X(608 - cw), Y(y + 27), cw * S, 32 * S, 16 * S, th.inset);
+        text(X(608 - cw / 2), Y(y + 33), 15, true, th.dim, T("mus_soon"), 1);
+      }
       hit(12, y, 616, 86, H_TOGGLE, i);
     }
   }
@@ -1169,13 +1172,7 @@ static void lib_up(void) {
     if (!strcmp(ents[i].name, last)) lib_sel = i;
 }
 static void toggle_setting(int i) {
-  if (i == 0) {
-    char r[32];
-    snprintf(r, sizeof r, "background %d", !st.background);
-    psend(r);
-    toast(T(st.background ? "mus_bg_on" : "mus_bg_off"));
-  } else if (i == 1)
-    set_pause_game = !set_pause_game, ini_save();
+  if (i < 2) toast(T("mus_soon")); // background play and the in-game panel are not ready yet
   else if (i == 2)
     kb_open(2, sk_user, false);
 }

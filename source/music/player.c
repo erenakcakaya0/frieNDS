@@ -22,6 +22,9 @@
 #include "music.h"
 #include "tags.h"
 
+// Background play and the in-game panel are not finished yet ("coming soon" in the app): until then the music stops
+// with the app and Anbernic + R3 does nothing. 1 turns them on again.
+#define BACKGROUND_READY 0
 #define RING 16384 // frames of stereo float at the device rate (~0.34 s at 48 kHz)
 #define MAXQ 4000
 
@@ -121,7 +124,7 @@ static void load_state(void) {
     else if (!strcmp(l, "shuffle")) P.shuffle = atoi(v);
     else if (!strcmp(l, "repeat")) P.repeat = atoi(v);
     else if (!strcmp(l, "volume")) P.volume = atoi(v);
-    else if (!strcmp(l, "background")) P.background = atoi(v);
+    else if (!strcmp(l, "background")) P.background = BACKGROUND_READY && atoi(v);
   }
   fclose(f);
   shuffle_order(cur);
@@ -324,7 +327,7 @@ static void command(char *req, FILE *o) {
     save_state();
   } else if (!strcmp(req, "repeat") && arg) P.repeat = atoi(arg) % 3, save_state();
   else if (!strcmp(req, "volume") && arg) P.volume = atoi(arg) < 0 ? 0 : atoi(arg) > 100 ? 100 : atoi(arg), save_state();
-  else if (!strcmp(req, "background") && arg) P.background = atoi(arg), save_state();
+  else if (!strcmp(req, "background") && arg) P.background = BACKGROUND_READY && atoi(arg), save_state();
   else if (!strcmp(req, "queue")) {
     for (int i = 0; i < P.count; i++) fprintf(o, "%s\n", P.queue[P.order[i]]);
   } else if (!strcmp(req, "quit")) P.quit = true;
