@@ -116,7 +116,7 @@ static const struct {
 } LANGS[] = {{"tr", "tr_TR", "Türkçe"},  {"en", "en_US", "English"},   {"de", "de_DE", "Deutsch"},   {"fr", "fr_FR", "Français"},
              {"es", "es_ES", "Español"}, {"it", "it_IT", "Italiano"},  {"pt", "pt_BR", "Português"}, {"ru", "ru_RU", "Русский"},
              {"pl", "pl_PL", "Polski"},  {"nl", "nl_NL", "Nederlands"}};
-enum { S_LANG, S_HAPTICS, S_MENU, S_ANIM, S_SHAKE, S_SCRAPE, S_SCRAPE_NOW, S_RASYNC, S_UPDATE, S_BROWSER, S_DELETE, S_LOGOUT, S_COUNT };
+enum { S_LANG, S_HAPTICS, S_MENU, S_ANIM, S_SHAKE, S_SCRAPE, S_SCRAPE_NOW, S_RASYNC, S_UPDATE, S_BROWSER, S_UNINSTALL, S_DELETE, S_LOGOUT, S_COUNT };
 static int row_count(void) {
   switch (page) {
   case PG_HOME: return 6;
@@ -518,6 +518,17 @@ static void change_setting(int i, int d) {
     }
     break;
   }
+  case S_UNINSTALL:
+    if (confirm_remove == i) {
+      confirm_remove = -1;
+      notify(T("uninstall_started"));
+      const char *a[] = {"/bin/bash", BASE_DIR "/uninstall.sh", NULL};
+      spawn(a);
+    } else {
+      confirm_remove = i;
+      notify(T("uninstall_confirm"));
+    }
+    break;
   case S_DELETE:
     if (confirm_remove == i) {
       confirm_remove = -1;
@@ -842,11 +853,11 @@ static void draw_row(int i, float y, float h, bool s) {
   }
   case PG_SETTINGS: {
     static const char *A[] = {"set_lang",   "set_haptics",    "set_menuhaptics", "set_anim",   "set_shake",  "set_scrape",
-                              "set_scrape_now", "set_rasync", "set_update",      "set_browser", "set_delete", "set_logout"},
+                              "set_scrape_now", "set_rasync", "set_update",      "set_browser", "set_uninstall", "set_delete", "set_logout"},
                       *TS[] = {"off", "light", "medium", "strong"}, *AS[] = {"off", "fast", "full"};
     draw_text(30, m, T(A[i]), 18,
               i == S_SCRAPE_NOW ? theme.accent
-              : i >= S_DELETE   ? 0xD93A3AFF
+              : i >= S_UNINSTALL ? 0xD93A3AFF
                                 : theme.draw_text,
               LEFT, true, i == S_LANG || i == S_HAPTICS || i == S_ANIM ? 330 : i == S_UPDATE || i == S_BROWSER ? 300 : 520);
     if (i == S_UPDATE)
@@ -1180,9 +1191,9 @@ static void draw_top(void) {
   }
   case PG_SETTINGS: {
     static const char *A[] = {"set_lang",   "set_haptics",    "set_menuhaptics", "set_anim",   "set_shake",  "set_scrape",
-                              "set_scrape_now", "set_rasync", "set_update",      "set_browser", "set_delete", "set_logout"},
+                              "set_scrape_now", "set_rasync", "set_update",      "set_browser", "set_uninstall", "set_delete", "set_logout"},
                       *H[] = {"set_lang_h",   "set_haptics_h", "set_menuhaptics_h", "set_anim_h",    "set_shake_h",  "set_scrape_h",
-                              "set_scrape_h", "set_rasync_h",  "set_update_h",      "set_browser_h", "set_delete_h", "set_logout_h"};
+                              "set_scrape_h", "set_rasync_h",  "set_update_h",      "set_browser_h", "set_uninstall_h", "set_delete_h", "set_logout_h"};
     int i = selection[PG_SETTINGS];
     draw_text_wrapped(320, 150, T(A[i]), 28, theme.draw_text, CENTER, true, 560, 2);
     draw_text_wrapped(320, 230, T(cloud_ && i == S_DELETE ? "set_delete_cloud_h" : H[i]), 18, theme.text_dim, CENTER, false, 540, 6);

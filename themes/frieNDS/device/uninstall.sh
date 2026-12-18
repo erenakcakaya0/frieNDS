@@ -14,6 +14,8 @@ R=/storage/.config/retroarch/retroarch.cfg
 PURGE=""; case "$*" in *--purge*) PURGE=1 ;; esac
 # Chromium: the Ports entry needs frieNDS, so it goes; the browser folder stays unless --purge (sync.py unmounts before deleting)
 rm -f /storage/roms/ports/Chromium.sh
+# put the Ports entry back so frieNDS can be installed again later
+[ -f "${D}/ports-entry.sh" ] && mkdir -p /storage/roms/ports && cp "${D}/ports-entry.sh" /storage/roms/ports/frieNDS.sh
 [ -n "${PURGE}" ] && python3 -I "${D}/sync.py" app-remove chromium
 # ES settings are written after ES has stopped, otherwise ES overwrites them on exit
 cat > /tmp/frieNDS-finish.sh <<EOF

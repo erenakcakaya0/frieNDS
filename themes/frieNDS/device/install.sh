@@ -40,6 +40,9 @@ fi
 ln -sf "${D}/game-start.sh" "${EVENTS}/game-start/frieNDS.sh"
 ln -sf "${D}/theme-changed.sh" "${EVENTS}/theme-changed/frieNDS.sh"
 touch "${D}/first-run"
+# The Ports entry was only needed to install; removing frieNDS is in Account > Settings (uninstall.sh puts the entry back)
+cp /storage/roms/ports/frieNDS.sh "${D}/ports-entry.sh" 2>/dev/null
+rm -f /storage/roms/ports/frieNDS.sh
 log "installed: ${MODEL}, $(sed -n 's/^OS_VERSION=//p' /etc/os-release)"
 sync
 case "$*" in *--no-reboot*) echo "frieNDS is installed. Reboot to start it." ;; *) echo "frieNDS is installed. Rebooting..."; sleep 3; systemctl reboot ;; esac

@@ -266,3 +266,7 @@ br_install_confirm=Kurmak için tekrar bas (~200 MB)
 br_remove_confirm=Kaldırmak için tekrar bas
 br_started=Chromium kuruluyor; birkaç dakika sürer
 br_removed=Chromium kaldırılıyor
+set_uninstall=frieNDS'i kaldır
+set_uninstall_h=Cihazı ROCKNIX'in kendi arayüzüne döndürür ve yeniden başlatır. Oyunlar, kayıtlar, hesabın ve süreler cihazda kalır; Ports > frieNDS ile yeniden kurabilirsin.
+uninstall_confirm=Kaldırmak için tekrar bas
+uninstall_started=frieNDS kaldırılıyor, cihaz yeniden başlayacak

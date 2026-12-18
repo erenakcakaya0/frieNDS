@@ -1,2 +1,10 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Shell and Python files must keep Unix line endings, or they break on the device
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.jpg binary
+*.so binary
+*.ttf binary
+*.wav binary
+*.bin binary
+themes/frieNDS/device/frieNDS-companion binary

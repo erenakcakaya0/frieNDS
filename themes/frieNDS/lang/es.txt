@@ -266,3 +266,7 @@ br_install_confirm=Pulsa otra vez para instalar (~200 MB)
 br_remove_confirm=Pulsa otra vez para quitar
 br_started=Instalando Chromium; tarda unos minutos
 br_removed=Quitando Chromium
+set_uninstall=Desinstalar frieNDS
+set_uninstall_h=Devuelve el dispositivo a la interfaz de ROCKNIX y reinicia. Juegos, partidas, cuenta y tiempos se quedan; Ports > frieNDS lo instala de nuevo.
+uninstall_confirm=Pulsa otra vez para desinstalar
+uninstall_started=Desinstalando, el dispositivo se reiniciará

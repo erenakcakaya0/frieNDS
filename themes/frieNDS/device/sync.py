@@ -763,8 +763,8 @@ def update_apply():
         shutil.move(THEME, prev)
         try: os.rename(f"{new}/themes/frieNDS", THEME)
         except OSError: shutil.move(prev, THEME); raise
-        for n in os.listdir(f"{new}/ports") if os.path.isdir(f"{new}/ports") else []:
-            shutil.copy2(f"{new}/ports/{n}", f"{PORTS}/{n}")
+        # the zip's Ports entry is only for first installs: an installed frieNDS keeps it hidden
+        shutil.copy2(f"{new}/ports/frieNDS.sh", f"{HOME}/ports-entry.sh") if os.path.exists(f"{new}/ports/frieNDS.sh") else None
         shutil.rmtree(new, ignore_errors=True); os.remove(z)
         # --force: this device already runs frieNDS, so the model check of a first install does not apply
         r = subprocess.run(["bash", f"{THEME}/device/install.sh", "--force", "--no-reboot"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

@@ -266,3 +266,7 @@ br_install_confirm=Zum Installieren erneut drücken (~200 MB)
 br_remove_confirm=Zum Entfernen erneut drücken
 br_started=Chromium wird installiert; dauert einige Minuten
 br_removed=Chromium wird entfernt
+set_uninstall=frieNDS entfernen
+set_uninstall_h=Stellt die ROCKNIX-Oberfläche wieder her und startet neu. Spiele, Spielstände, Konto und Spielzeiten bleiben; Ports > frieNDS installiert es wieder.
+uninstall_confirm=Zum Entfernen erneut drücken
+uninstall_started=frieNDS wird entfernt, Neustart folgt

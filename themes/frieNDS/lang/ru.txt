@@ -266,3 +266,7 @@ br_install_confirm=Нажмите ещё раз для установки (~200 
 br_remove_confirm=Нажмите ещё раз для удаления
 br_started=Установка Chromium; несколько минут
 br_removed=Удаление Chromium
+set_uninstall=Удалить frieNDS
+set_uninstall_h=Возвращает интерфейс ROCKNIX и перезапускает. Игры, сохранения, аккаунт и время игры остаются; Ports > frieNDS установит снова.
+uninstall_confirm=Нажмите ещё раз для удаления
+uninstall_started=Удаление, устройство перезапустится
