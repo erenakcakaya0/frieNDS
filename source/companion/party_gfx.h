@@ -20,3 +20,5 @@ int bag_gfx_hit(int x, int y, int *row);    // 0 nothing, 1 list row (row set), 
 // the Town Map: cursor = map section under it (-1 follows the player)
 bool map_gfx_render(const Game *g, int cur_x, int cur_y, unsigned tick, uint32_t *out);
 bool map_gfx_cell(int x, int y, int *cx, int *cy); // GBA screen -> map cursor cell
+// the trainer card (front side) as opened from the player's name in the START menu
+bool card_gfx_render(const Game *g, uint32_t *out);

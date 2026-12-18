@@ -26,7 +26,14 @@ done
 mkdir -p "${D}/data" "${SYSD}/essway.service.d" "${EVENTS}/game-start" "${EVENTS}/game-end" "${EVENTS}/theme-changed" /storage/roms/frieNDS
 # Files of the first version had other names
 rm -f "${D}/baslat.sh" "${D}/ortak.sh" "${D}/kur.sh" "${D}/kaldir.sh" "${D}/sway-ayar.sh" "${D}/oyun-basladi.sh" "${D}/tema-degisti.sh" "${D}/kapak.py" "${D}/ilk" "${D}/eski-tammenu" "${D}/kapak-kapali"
-cp "${K}"/*.sh "${K}"/*.py "${K}"/*.so "${K}"/frieNDS-companion "${D}/" && chmod 755 "${D}"/*.sh "${D}/frieNDS-companion" || exit 1
+# each file is written next to the old one and then renamed over it: programs that are running (the add-on in the menu,
+# the music player in the background) keep their old copy instead of crashing on a half-written one
+for f in "${K}"/*.sh "${K}"/*.py "${K}"/*.so "${K}"/frieNDS-companion "${K}"/frieNDS-music; do
+  [ -f "$f" ] || continue
+  cp "$f" "${D}/.new.${f##*/}" && mv -f "${D}/.new.${f##*/}" "${D}/${f##*/}" || exit 1
+done
+chmod 755 "${D}"/*.sh "${D}/frieNDS-companion" || exit 1
+[ -f "${D}/frieNDS-music" ] && chmod 755 "${D}/frieNDS-music"
 # An empty server.conf in the package never replaces one that is filled in
 if grep -q '^api_key=.' "${K}/server.conf" 2>/dev/null || [ ! -f "${D}/server.conf" ]; then cp "${K}/server.conf" "${D}/server.conf"; fi
 [ -f "${D}/frieNDS.ini" ] || (umask 077; printf 'haptics=2\nmenu_haptics=1\nlaunch_anim=2\nshake=1\nscrape=1\nra_sync=1\n' > "${D}/frieNDS.ini")

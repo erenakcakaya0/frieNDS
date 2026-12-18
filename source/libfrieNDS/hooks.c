@@ -428,7 +428,8 @@ EXPORT int system(const char *k) {
     if (!disabled && ne) run_deferred();
     return REAL(system)(k);
   }
-  bool is_tool = !strcmp(sysname, "tools") || !strcmp(sysname, "ports") || !strcmp(sysname, "moonlight");
+  bool is_app = !strcmp(sysname, "tools") || !strcmp(sysname, "utilities"); // programs, not games: no cartridge, no play time
+  bool is_tool = is_app || !strcmp(sysname, "ports") || !strcmp(sysname, "moonlight");
   char name_[600], shot[600], thumb[600], c[200];
   find_game(rom, name_, shot, thumb, 600);
   settings_load();
@@ -442,7 +443,7 @@ EXPORT int system(const char *k) {
     }
   }
   warm_up("/usr/bin/retroarch");
-  if (strcmp(sysname, "tools")) {
+  if (!is_app) {
     REAL(SDL_GL_MakeCurrent)(window_, context_);
     theme_load();
     cartridge_play(window_, name_, sysname, *thumb ? thumb : shot);
@@ -456,7 +457,7 @@ EXPORT int system(const char *k) {
   unlink("/tmp/frieNDS-playing");
   run_script(BASE_DIR "/game-end.sh", rom); // bottom screen and touch back for the menu
   double s = now_sec() - t0; // CLOCK_MONOTONIC: uyku suresi sayilmaz
-  if (s >= 10 && strcmp(sysname, "tools")) add_playtime(rom, sysname, name_, (long)s);
+  if (s >= 10 && !is_app) add_playtime(rom, sysname, name_, (long)s);
   if (s >= 10 && !is_tool && get_int("ra_sync", 1)) run_sync("after-game", rom);
   return d;
 }

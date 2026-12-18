@@ -40,7 +40,9 @@ typedef struct {
   bool in_game;      // a save is loaded and the player is in the overworld or a battle
   // trainer
   char name[24];
+  uint8_t name_raw[8]; // the name in the game's own text encoding (0xFF ends)
   uint8_t gender;
+  bool game_clear;   // entered the Hall of Fame (the first star on the trainer card)
   uint16_t tid;
   uint32_t money;
   uint16_t hours;

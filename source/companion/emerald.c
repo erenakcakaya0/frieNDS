@@ -415,6 +415,7 @@ void emerald_poll(Game *g) {
   uint8_t s2[0xB0];
   if (ra_read(sb2, s2, sizeof s2) != sizeof s2) return;
   decode(s2, 8, g->name, sizeof g->name);
+  memcpy(g->name_raw, s2, 7), g->name_raw[7] = 0xFF;
   g->gender = s2[8];
   g->tid = u16(s2 + 0x0A);
   g->hours = u16(s2 + 0x0E);
@@ -435,6 +436,7 @@ void emerald_poll(Game *g) {
   g->y = (int16_t)u16(s1a + 2);
   g->money = u32(money) ^ key;
   g->badges = (flags[0] >> 7 | flags[1] << 1) & 0xFF;
+  g->game_clear = flags[0] >> 4 & 1; // FLAG_SYS_GAME_CLEAR (0x864)
   uint8_t fl;
   if (ra_read(sb1 + 0x1270 + 0x861 / 8, &fl, 1) == 1) g->has_dex = fl >> (0x861 % 8) & 1;
   static const int cap[POCKET_COUNT] = {30, 16, 64, 46, 30};

@@ -318,3 +318,138 @@ bool map_gfx_render(const Game *G, int cx, int cy, unsigned tick, uint32_t *out)
   gba_rgba(&g, out);
   return true;
 }
+
+// ================================================================ trainer card (front side, as from the name in the START menu)
+// trainer_card.c: BG2 background, BG0 card, BG3 stars and badges (+ trainer picture), BG1 the text window
+#define TC_GFX 0x08dd1ab8         // gHoennTrainerCard_Gfx, LZ77
+#define TC_BG_MAP 0x08dd1f78      // gHoennTrainerCardBg_Tilemap, LZ77, 30x20
+#define TC_FRONT_MAP 0x08dd2010   // gHoennTrainerCardFront_Tilemap, LZ77, 30x20
+#define TC_BADGES 0x0856f5cc      // sHoennTrainerCardBadges_Gfx, LZ77, 16x2 tiles
+#define TC_BADGES_PAL 0x0856f4ec
+#define TC_STAR_PAL 0x0856f52c
+#define TC_FEMALE_PAL 0x0856f4ac
+#define TRAINER_PIC_BRENDAN 0x08d6170c // gTrainerFrontPic_Brendan, LZ77 64x64
+#define TRAINER_PAL_BRENDAN 0x08d61a30 // LZ77
+#define TRAINER_PIC_MAY 0x08d61a58
+#define TRAINER_PAL_MAY 0x08d61d58
+#define TEXT_TC_NAME 0x085ecf71
+#define TEXT_TC_IDNO 0x085ecf78
+#define TEXT_TC_MONEY 0x085ecf7e
+#define TEXT_TC_DEX 0x085ecf86
+#define TEXT_TC_TIME 0x085ecf99
+#define TEXT_YEN_VAR 0x085e969c
+static const uint32_t TC_PALS[5] = {0x08dd1a58, 0x0856f1ac, 0x0856f26c, 0x0856f32c, 0x0856f3ec}; // green, bronze, copper, silver, gold
+
+static struct {
+  int state;
+  uint8_t *tiles; // card tiles 0-191, badge tiles from 192
+  int ntiles;
+  uint16_t bg[20 * 30], front[20 * 30];
+  uint8_t pals[5][96], badge_pal[32], star_pal[32], female_pal[32], std_pal[32];
+  uint8_t *pic[2];
+  uint8_t pic_pal[2][32];
+  uint8_t t_name[16], t_id[16], t_money[16], t_dex[16], t_time[16], t_yen[8];
+} C;
+
+static bool card_load(void) {
+  if (C.state) return C.state > 0;
+  C.state = -1;
+  emerald_fonts();
+  int n = 0, nb = 0;
+  uint8_t *card = lz77_rom(TC_GFX, &n), *badges = lz77_rom(TC_BADGES, &nb);
+  uint8_t *bg = lz(TC_BG_MAP, sizeof C.bg), *fr = lz(TC_FRONT_MAP, sizeof C.front);
+  for (int g = 0; g < 2; g++) {
+    int k = 0;
+    C.pic[g] = lz77_rom(g ? TRAINER_PIC_MAY : TRAINER_PIC_BRENDAN, &k);
+    if (C.pic[g] && k < 64 * 32) free(C.pic[g]), C.pic[g] = NULL;
+    uint8_t *p = lz(g ? TRAINER_PAL_MAY : TRAINER_PAL_BRENDAN, 32);
+    if (p) memcpy(C.pic_pal[g], p, 32), free(p);
+  }
+  bool ok = card && badges && bg && fr && n >= 32 && nb >= 32 * 32 && n <= 192 * 32;
+  if (ok) {
+    C.ntiles = 192 + nb / 32;
+    C.tiles = calloc(C.ntiles, 32);
+    memcpy(C.tiles, card, n);
+    memcpy(C.tiles + 192 * 32, badges, nb);
+    memcpy(C.bg, bg, sizeof C.bg);
+    memcpy(C.front, fr, sizeof C.front);
+    for (int i = 0; i < 5 && ok; i++) ok = rom_copy(TC_PALS[i], C.pals[i], 96);
+    ok = ok && rom_copy(TC_BADGES_PAL, C.badge_pal, 32) && rom_copy(TC_STAR_PAL, C.star_pal, 32) &&
+         rom_copy(TC_FEMALE_PAL, C.female_pal, 32) && rom_copy(STD_MENU_PAL, C.std_pal, 32) &&
+         rom_str(TEXT_TC_NAME, C.t_name, sizeof C.t_name) && rom_str(TEXT_TC_IDNO, C.t_id, sizeof C.t_id) &&
+         rom_str(TEXT_TC_MONEY, C.t_money, sizeof C.t_money) && rom_str(TEXT_TC_DEX, C.t_dex, sizeof C.t_dex) &&
+         rom_str(TEXT_TC_TIME, C.t_time, sizeof C.t_time) && rom_str(TEXT_YEN_VAR, C.t_yen, sizeof C.t_yen);
+  }
+  free(card), free(badges), free(bg), free(fr);
+  return (C.state = ok ? 1 : -1) > 0;
+}
+
+static uint8_t *cat(uint8_t *o, const uint8_t *s) {
+  while (*s != 0xFF) *o++ = *s++;
+  return o;
+}
+
+bool card_gfx_render(const Game *G, uint32_t *out) {
+  if (!card_load()) return false;
+  static Gba g;
+  static uint16_t map[32 * 32];
+  int fem = G->gender == 1, stars = G->game_clear ? 1 : 0; // the other stars need game statistics that are not read yet
+  memset(g.pal, 0, sizeof g.pal);
+  gba_load_pal(&g, 0, C.pals[stars], 48);
+  if (fem) gba_load_pal(&g, 16, C.female_pal, 16);
+  gba_load_pal(&g, 3 * 16, C.badge_pal, 16);
+  gba_load_pal(&g, 4 * 16, C.star_pal, 16);
+  gba_load_pal(&g, 15 * 16, C.std_pal, 16);
+  gba_clear(&g, 0);
+  for (int pass = 0; pass < 2; pass++) { // BG2 background, then BG0 card
+    const uint16_t *src = pass ? C.front : C.bg;
+    for (int y = 0; y < 32; y++)
+      for (int x = 0; x < 32; x++) map[y * 32 + x] = y < 20 ? (x < 30 ? src[y * 30 + x] : src[0]) : 0;
+    gba_tilemap(&g, C.tiles, C.ntiles, map, pass == 0);
+  }
+  memset(map, 0, sizeof map); // BG3: stars (tile 143) and badges (tiles from 192)
+  for (int i = 0; i < stars; i++) map[7 * 32 + 15 + i] = 143 | 4 << 12;
+  for (int i = 0; i < 8; i++) {
+    if (!(G->badges >> i & 1)) continue;
+    int x = 4 + 3 * i, t = 192 + 2 * i;
+    map[15 * 32 + x] = t | 3 << 12, map[15 * 32 + x + 1] = (t + 1) | 3 << 12;
+    map[16 * 32 + x] = (t + 16) | 3 << 12, map[16 * 32 + x + 1] = (t + 17) | 3 << 12;
+  }
+  gba_tilemap(&g, C.tiles, C.ntiles, map, false);
+  if (C.pic[fem]) { // WIN_TRAINER_PIC at tile (19, 5), picture 1 pixel in
+    gba_load_pal(&g, 256, C.pic_pal[fem], 16);
+    gba_sprite(&g, C.pic[fem], 8, 8, 19 * 8 + 1, 5 * 8, 0);
+  }
+  // BG1: WIN_CARD_TEXT at tile (1, 1), 28x18 tiles; dark grey text with light grey shadow
+  static const uint8_t COL[3] = {0, 2, 3};
+  static Win w;
+  win_init(&w, 28, 18, 0);
+  uint8_t b[48], *o;
+  o = cat(b, C.t_name), o = cat(o, G->name_raw), *o = 0xFF;
+  win_text(&w, FONT_NORMAL, 16, 33, COL, b);
+  o = cat(b, C.t_id), o = num(o, G->tid, 5, 2), *o = 0xFF;
+  win_text(&w, FONT_NORMAL, (96 - text_width(FONT_NORMAL, b)) / 2 + 120, 9, COL, b);
+  win_text(&w, FONT_NORMAL, 16, 57, COL, C.t_money);
+  o = b;
+  for (const uint8_t *s = C.t_yen; *s != 0xFF; s++) // "¥{STR_VAR_1}"
+    if (s[0] == 0xFD) o = num(o, G->money > 999999 ? 999999 : G->money, 6, 0), s++;
+    else *o++ = *s;
+  *o = 0xFF;
+  win_text(&w, FONT_NORMAL, 128 - text_width(FONT_NORMAL, b), 57, COL, b);
+  if (G->has_dex) {
+    win_text(&w, FONT_NORMAL, 16, 73, COL, C.t_dex);
+    o = num(b, G->owned, 3, 0), *o = 0xFF;
+    win_text(&w, FONT_NORMAL, 128 - text_width(FONT_NORMAL, b), 73, COL, b);
+  }
+  win_text(&w, FONT_NORMAL, 16, 89, COL, C.t_time);
+  const uint8_t colon[2] = {0xF0, 0xFF};
+  int cw = text_width(FONT_NORMAL, colon), x = 128 - (cw + 30);
+  o = num(b, G->hours > 999 ? 999 : G->hours, 3, 1), *o = 0xFF;
+  win_text(&w, FONT_NORMAL, x, 89, COL, b);
+  win_text(&w, FONT_NORMAL, x + 18, 89, COL, colon);
+  o = num(b, G->minutes > 59 ? 59 : G->minutes, 2, 2), *o = 0xFF;
+  win_text(&w, FONT_NORMAL, x + 18 + cw, 89, COL, b);
+  gba_window(&g, &w, 1, 1, 15);
+  gba_rgba(&g, out);
+  return true;
+}

@@ -45,7 +45,7 @@ stock() { # reason [problem]: a problem is also shown on screen once the menu is
   if [ "${COMP}" = "sway" ] && grep -q '^# frieNDS' "${SWAY_CFG}" 2>/dev/null; then
     sh /storage/.config/frieNDS/sway-setup.sh off; sway_cmd reload
   fi
-  es_restore string FullScreenMenu; es_restore bool UseOSK; rm -f "${ES_DIR}/es_systems_frieNDS.cfg"
+  es_restore string FullScreenMenu; es_restore bool UseOSK; es_restore string HiddenSystems; rm -f "${ES_DIR}/es_systems_frieNDS.cfg"
   exec /usr/bin/start_es.sh
 }
 
@@ -57,7 +57,11 @@ theme_selected || stock "another theme is selected"
 external_display && stock "external display connected"
 N=$(cat ${CRASHES} 2>/dev/null || echo 0)
 [ "${N}" -ge 2 ] && stock "EmulationStation crashed twice" problem
-es_backup FullScreenMenu; es_backup UseOSK
+es_backup FullScreenMenu; es_backup UseOSK; es_backup HiddenSystems
+# ROCKNIX's own music player (gmu) gives way to frieNDS Music in Utilities; the user's own hidden systems stay hidden
+HID=$(cat "${D}/backup.HiddenSystems" 2>/dev/null)
+case ";${HID};" in *";music;"*) ;; *) HID="${HID:+${HID};}music" ;; esac
+es_set string HiddenSystems "${HID}"
 
 case ${COMP} in
   kwin)
@@ -74,6 +78,7 @@ esac
 
 THEME=$(theme_dir); SHIM="${D}/libfrieNDS.so"; PRE=""
 SYS3DS=$(python3 -I "${D}/sync.py" ports-3ds 2>/dev/null)   # Pocket Native games from Ports in their own 3DS menu
+SYSUTIL=$(python3 -I "${D}/sync.py" utilities 2>/dev/null)  # Utilities: Music and Chromium
 if [ "${N}" -eq 0 ] && [ -f "${SHIM}" ] && [ ! -f "${D}/no-shim" ]; then
   # libfrieNDS.so adds the cartridge animation, bottom keyboard, vibration and the Account screens to the stock EmulationStation.
   # After a crash it is left out for one start, so a problem in it can never lock you out of the menu.
@@ -84,12 +89,12 @@ if [ "${N}" -eq 0 ] && [ -f "${SHIM}" ] && [ ! -f "${D}/no-shim" ]; then
   mkdir -p "${D}/account" "${D}/data"; [ -f "${D}/account/Account.txt" ] || echo "Open this from the Account icon." > "${D}/account/Account.txt"
   cat > "${ES_DIR}/es_systems_frieNDS.cfg" <<EOF
 <?xml version="1.0"?>
-<systemList>${SYS3DS}<system><name>hesap</name><fullname>$(sed -n 's/^account=//p' "${TXT}")</fullname><manufacturer></manufacturer><release>2026</release><hardware>system</hardware><path>${D}/account</path><extension>.txt</extension><command>true open-account</command><platform>ignore</platform><theme>hesap</theme></system></systemList>
+<systemList>${SYS3DS}${SYSUTIL}<system><name>hesap</name><fullname>$(sed -n 's/^account=//p' "${TXT}")</fullname><manufacturer></manufacturer><release>2026</release><hardware>system</hardware><path>${D}/account</path><extension>.txt</extension><command>true open-account</command><platform>ignore</platform><theme>hesap</theme></system></systemList>
 EOF
   [ -f /tmp/frieNDS-booted ] || { touch /tmp/frieNDS-booted; setsid nice -n 15 python3 -I "${D}/sync.py" boot </dev/null >/dev/null 2>&1 & }
 else
   es_restore bool UseOSK; log "starting without libfrieNDS.so"
-  if [ -n "${SYS3DS}" ]; then printf '<?xml version="1.0"?>\n<systemList>%s</systemList>\n' "${SYS3DS}" > "${ES_DIR}/es_systems_frieNDS.cfg"; else rm -f "${ES_DIR}/es_systems_frieNDS.cfg"; fi
+  if [ -n "${SYS3DS}${SYSUTIL}" ]; then printf '<?xml version="1.0"?>\n<systemList>%s%s</systemList>\n' "${SYS3DS}" "${SYSUTIL}" > "${ES_DIR}/es_systems_frieNDS.cfg"; else rm -f "${ES_DIR}/es_systems_frieNDS.cfg"; fi
 fi
 
 # ROCKNIX's own start script with only the window size (and the line above) added, so it stays current after system updates

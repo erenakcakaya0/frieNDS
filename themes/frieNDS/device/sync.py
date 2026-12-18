@@ -7,7 +7,7 @@ Updates and apps:                    sync.py update-check | update-apply | app-i
 frieNDS account (needs server.conf): sync.py register | login | reset | delete-account   values come from stdin, one per line
                                      sync.py mail-check | mail-send | mail-cancel | push | logout | link-start NAME | link-check | link-remove
 """
-import fcntl, hashlib, html, json, os, platform, re, shutil, subprocess, sys, time, unicodedata, zipfile, zlib
+import contextlib, fcntl, hashlib, html, json, os, platform, re, shutil, subprocess, sys, time, unicodedata, zipfile, zlib
 import urllib.error, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -21,6 +21,7 @@ SYSTEM_CFG = "/storage/.config/system/configs/system.cfg"
 RA = os.environ.get("FRIENDS_RA", "https://retroachievements.org/API/")
 RA_MEDIA = os.environ.get("FRIENDS_RA_MEDIA", "https://media.retroachievements.org")
 THUMBS = os.environ.get("FRIENDS_THUMBS", "https://thumbnails.libretro.com")
+GH_THUMBS = os.environ.get("FRIENDS_GH_THUMBS", "https://raw.githubusercontent.com/libretro-thumbnails")   # same pictures, other host
 META = os.environ.get("FRIENDS_META", "https://raw.githubusercontent.com/libretro/libretro-database/master/metadat")
 WIKI = os.environ.get("FRIENDS_WIKI", "https://%s.wikipedia.org")
 ES_API = os.environ.get("FRIENDS_ES_API", "http://127.0.0.1:1234")
@@ -499,15 +500,18 @@ class Library:
                         v = re.search(r'^\t%s "?([^"\n]+)"?$' % t, g, re.M)
                         if v: i.setdefault(k, v[1])
             for kind in ("Named_Boxarts", "Named_Snaps"):
+                if DEAD_HOSTS.get(THUMBS, 0) >= 3: s.art_failed.add(kind); continue   # pictures then come by exact name only
                 try: page = cached(f"{THUMBS}/{urllib.parse.quote(n)}/{kind}/", f"{n}.{kind}")
-                except (Offline, BadKey) as e: log("artwork list not available:", n, kind, e); s.art_failed.add(kind); continue
-                found = re.findall(r'href="([^"?/]+\.png)"', page)
+                except (Offline, BadKey) as e:
+                    log("artwork list not available:", n, kind, e); s.art_failed.add(kind); DEAD_HOSTS[THUMBS] = 3; continue
+                found = re.findall(r'href="(?:\./)?([^"?/]+\.png)"', page)
                 if not found and "Index of" not in page:
                     log("artwork list unreadable:", n, kind, len(page)); s.art_failed.add(kind)
                     try: os.unlink(f"{DATA}/index/{n}.{kind}")
                     except OSError: pass
                 for h in found:
                     t = html.unescape(urllib.parse.unquote(h))[:-4]; s.art.setdefault(kind, {}).setdefault(norm(t), []).append((t, n))
+                log(f"artwork list {n} {kind}: {len(found)} pictures")
     def find(s, path, rom):
         stem = os.path.splitext(rom)[0]
         try:
@@ -526,12 +530,26 @@ class Library:
         except (OSError, zipfile.BadZipFile, StopIteration, RuntimeError, NotImplementedError): pass
         k = norm(stem); return best(s.title[k], stem, s.lang) if k in s.title else None
     def picture(s, kind, title):
+        """The picture from the thumbnail server's list, else by the exact libretro name; each from the thumbnail server,
+        then from its GitHub copy (some networks block or throttle the thumbnail server)."""
+        want = []
         l = s.art.get(kind, {}).get(norm(title))
-        if not l: return None
-        t = best([x[0] for x in l], title, s.lang); n = next(x[1] for x in l if x[0] == t)
-        try: b = get(f"{THUMBS}/{urllib.parse.quote(n)}/{kind}/{urllib.parse.quote(t)}.png", 40)
-        except BadKey: return None
-        return b if b and b[:4] == b"\x89PNG" else None
+        if l:
+            t = best([x[0] for x in l], title, s.lang); want.append((t, next(x[1] for x in l if x[0] == t)))
+        for n in s.names: want.append((re.sub(r'[&*/:`<>?\\|"]', "_", title), n))   # libretro file names replace these
+        for t, n in dict.fromkeys(want):
+            for host, url in ((THUMBS, f"{THUMBS}/{urllib.parse.quote(n)}/{kind}/{urllib.parse.quote(t)}.png"),
+                              (GH_THUMBS, f"{GH_THUMBS}/{urllib.parse.quote(n.replace(' ', '_'))}/master/{kind}/{urllib.parse.quote(t)}.png")):
+                if DEAD_HOSTS.get(host, 0) >= 3: continue
+                try: b = get(url, 40)
+                except (BadKey, Offline) as e:
+                    DEAD_HOSTS[host] = DEAD_HOSTS.get(host, 0) + 1
+                    if DEAD_HOSTS[host] == 3: log("artwork host skipped for this run:", host, e)
+                    continue
+                if b and b[:4] == b"\x89PNG": return b
+        return None
+
+DEAD_HOSTS = {}   # artwork hosts that failed again and again during this run
 
 def describe(title, lang):
     """First paragraph from Wikipedia, only when the article clearly is about this video game."""
@@ -865,8 +883,7 @@ def app_install(name):
             subprocess.run(["chroot", root, "/usr/sbin/addgroup", "friends", "video"], stdout=subprocess.DEVNULL)
         finally:
             unmount_all(root)
-        port = f"{THEME}/device/Chromium.sh"
-        if os.path.exists(port): shutil.copy2(port, f"{PORTS}/Chromium.sh"); os.chmod(f"{PORTS}/Chromium.sh", 0o755)
+        with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet): utilities()   # Chromium joins the Utilities menu
         try: urllib.request.urlopen(f"{ES_API}/reloadgames", timeout=10).read()
         except (OSError, urllib.error.URLError): pass
         kv_set("apps.tsv", chromium="installed", chromium_progress="")
@@ -883,8 +900,10 @@ def app_remove(name):
         except OSError: pass
     if not unmount_all(root): kv_set("apps.tsv", chromium="failed"); return   # never delete through a mounted /dev or /proc
     shutil.rmtree(root, ignore_errors=True); shutil.rmtree(f"{APPS}/download", ignore_errors=True)
-    try: os.remove(f"{PORTS}/Chromium.sh")
-    except OSError: pass
+    for p in (f"{PORTS}/Chromium.sh", f"{UTIL}/Chromium.sh"):
+        try: os.remove(p)
+        except OSError: pass
+    with open(os.devnull, "w") as quiet, contextlib.redirect_stdout(quiet): utilities()
     try: urllib.request.urlopen(f"{ES_API}/reloadgames", timeout=10).read()
     except (OSError, urllib.error.URLError): pass
     kv_set("apps.tsv", chromium="none", chromium_progress="")
@@ -893,6 +912,44 @@ def app_remove(name):
 # ---------------------------------------------------------------- 3DS menu for Pocket Native games in Ports
 THREE_DS = os.environ.get("FRIENDS_3DS", "/storage/roms/frieNDS/3ds")
 IS_3DS = re.compile(rb"pocket[ _-]?native|pocketnative|azahar|lime3ds|citra|borked3ds|\.3ds\b|\.cci\b|\.cia\b", re.I)
+
+UTIL = os.environ.get("FRIENDS_UTIL", "/storage/roms/frieNDS/utilities")
+def chromium_installed():
+    return any(os.path.exists(f"{APPS}/alpine{b}") for b in ("/usr/bin/chromium-browser", "/usr/bin/chromium"))
+
+def utilities():
+    """The Utilities menu: frieNDS's own programs (Music, and Chromium once it is installed). Prints its <system>.
+    ROCKNIX's own music player is hidden while frieNDS runs (launch.sh)."""
+    os.makedirs(UTIL, exist_ok=True)
+    apps = [("Music.sh", "sh /storage/.config/frieNDS/music.sh", "app_music", "music")]
+    if chromium_installed(): apps.append(("Chromium.sh", "bash /storage/.config/frieNDS/chromium.sh", "app_browser", "browser"))
+    keep = {a[0] for a in apps}
+    for f in os.listdir(UTIL):
+        if f.endswith(".sh") and f not in keep:
+            try: os.unlink(os.path.join(UTIL, f))
+            except OSError: pass
+    try: os.unlink(f"{PORTS}/Chromium.sh")   # it lived in Ports before 0.3
+    except OSError: pass
+    root = ET.Element("gameList")
+    for f, cmd, key, pic in apps:
+        body = f'#!/bin/bash\n# frieNDS app\nexec {cmd} "$@"\n'
+        p = os.path.join(UTIL, f)
+        try: same = open(p).read() == body
+        except OSError: same = False
+        if not same:
+            with open(p, "w") as x: x.write(body)
+            os.chmod(p, 0o755)
+        g = ET.SubElement(root, "game")
+        for k, v in (("path", "./" + f), ("name", text(key)), ("desc", text(key + "_desc")), ("image", f"{THEME}/assets/apps/{pic}.png"),
+                     ("thumbnail", f"{THEME}/assets/apps/{pic}.png"), ("genre", text("utilities"))):
+            ET.SubElement(g, k).text = v
+    ET.ElementTree(root).write(f"{UTIL}/gamelist.xml.new", encoding="utf-8", xml_declaration=True)
+    os.replace(f"{UTIL}/gamelist.xml.new", f"{UTIL}/gamelist.xml")
+    e = lambda v: html.escape(v, quote=False)
+    print(f"<system><name>utilities</name><fullname>{e(text('utilities'))}</fullname><manufacturer>frieNDS</manufacturer><release>2026</release>"
+          f"<hardware>system</hardware><path>{e(UTIL)}</path><extension>.sh</extension><command>/usr/bin/bash %ROM%</command>"
+          f"<platform>ignore</platform><theme>utilities</theme></system>")
+    return 0
 
 def ports_3ds(undo=False):
     """Pocket Native (and other 3DS) launchers in Ports get their own 3DS menu: a small launcher per game in
@@ -1001,6 +1058,7 @@ def main(a):
             except (OSError, urllib.error.URLError): continue
             es_notify(text("stock_notice", why=arg)); break
     elif job == "ports-3ds": return ports_3ds(undo=arg == "undo")
+    elif job == "utilities": return utilities()
     elif job == "update-check": update_check()
     elif job == "update-apply": update_apply()
     elif job == "update-rollback": return update_rollback()

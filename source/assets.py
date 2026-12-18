@@ -7,7 +7,7 @@ OUT = sys.argv[1]
 FONT_B = "Rounded Mplus 1c Bold"
 FONT_M = "Rounded Mplus 1c Medium"
 G = os.path.join(OUT, "assets")
-for d in ("backgrounds", "icons", "parts", "sounds", "menu"):
+for d in ("backgrounds", "icons", "parts", "sounds", "menu", "apps"):
     os.makedirs(f"{G}/{d}", exist_ok=True)
 
 
@@ -305,6 +305,13 @@ def p_bulut(c):
 def p_kitap(c):
     c.move_to(60, 26); c.curve_to(46, 16, 28, 16, 14, 20); c.line_to(14, 90); c.curve_to(28, 86, 46, 86, 60, 96); c.curve_to(74, 86, 92, 86, 106, 90); c.line_to(106, 20); c.curve_to(92, 16, 74, 16, 60, 26); c.line_to(60, 94); c.stroke()
 def p_kart(c): c.save(); c.translate(0, -4); kartus(c); c.restore()
+def p_alet(c):  # toolbox: handle, lid line, latch
+    rr(c, 14, 38, 92, 58, 9); c.stroke(); c.move_to(42, 38); c.line_to(42, 24); c.line_to(78, 24); c.line_to(78, 38); c.stroke()
+    c.move_to(14, 60); c.line_to(106, 60); c.stroke(); rr(c, 52, 54, 16, 14, 3); c.fill()
+def p_kure(c):  # globe
+    c.arc(60, 56, 40, 0, 7); c.stroke(); c.move_to(20, 56); c.line_to(100, 56); c.stroke()
+    c.save(); c.translate(60, 56); c.scale(.45, 1); c.arc(0, 0, 40, 0, 7); c.restore(); c.stroke()
+    c.move_to(27, 34); c.curve_to(45, 40, 75, 40, 93, 34); c.stroke(); c.move_to(27, 78); c.curve_to(45, 72, 75, 72, 93, 78); c.stroke()
 
 # ad: (etiket, cizim, renk)
 K, D, P2, N, O, R, A, B, J = p_kol, p_dikey, p_kapakli, p_konsol, p_disk, p_yatay, p_arkad, p_bilg, p_joy
@@ -327,7 +334,7 @@ S = {
  "colecovision": ("Coleco", J, "#2E5B8A"), "intellivision": ("INTV", J, "#8A6A2A"), "channelf": ("Ch. F", J, "#A8743C"), "odyssey2": ("O2", J, "#7C5A88"), "videopac": ("Videopac", J, "#8B4A62"), "vectrex": ("Vectrex", A, "#31556B"), "cdi": ("CD-i", O, "#4A6F9C"), "scv": ("SCV", N, "#8A7F3A"), "megaduck": ("Duck", D, "#B59A28"), "gp32": ("GP32", R, "#6A7A8A"), "supervision": ("SV", D, "#6E7F45"), "arduboy": ("Arduboy", D, "#2F8E9C"), "uzebox": ("Uzebox", N, "#8B5FA5"), "chip-8": ("CHIP-8", B, "#4B8A5A"),
  "pico-8": ("PICO-8", R, "#D5406F"), "tic-80": ("TIC-80", B, "#B23B5E"), "wasm4": ("WASM-4", R, "#5A8F5E"), "vircon32": ("Vircon", K, "#A33D3D"), "easyrpg": ("EasyRPG", p_kitap, "#4B8C4E"), "scummvm": ("ScummVM", p_kitap, "#5D8F35"), "zmachine": ("Z", p_kitap, "#5B6470"), "openbor": ("OpenBOR", K, "#B84A28"), "doom": ("Doom", K, "#9C2F22"), "idtech": ("id Tech", K, "#86402A"), "solarus": ("Solarus", p_kitap, "#C29A2E"),
  "ports": ("Port", K, "#1E9AAE"), "windows": ("Windows", B, "#2B7CC0"), "steam": ("Steam", p_bulut, "#2A475E"), "heroic": ("Heroic", p_bulut, "#46508A"), "moonlight": ("Moonlight", p_bulut, "#4C5FB0"), "moto": ("Moto", D, "#6A8A3E"),
- "tools": ("Tools", p_disli, "#68727F"), "music": ("Music", p_nota, "#C0508A"), "mplayer": ("Video", p_film, "#8A55B5"), "imageviewer": ("Images", p_resim, "#3F95B0"),
+ "tools": ("Tools", p_disli, "#68727F"), "utilities": ("Utilities", p_alet, "#2F8F6E"), "music": ("Music", p_nota, "#C0508A"), "mplayer": ("Video", p_film, "#8A55B5"), "imageviewer": ("Images", p_resim, "#3F95B0"),
  "auto-allgames": ("All", p_izgara, "#17A5B8"), "auto-favorites": ("Favorites", p_yildiz, "#E0A21A"), "auto-lastplayed": ("Recent", p_saat, "#3D8F63"), "auto-neverplayed": ("New", p_saat, "#8A63B8"), "custom-collections": ("Collections", p_izgara, "#7267B5"), "auto-at2players": ("2 Players", K, "#C4563B"), "auto-at4players": ("4 Players", K, "#B2483F"), "auto-retroachievements": ("Achievements", p_yildiz, "#B5832A"), "recordings": ("Recordings", p_film, "#B23F4B"), "library": ("Library", p_kitap, "#5D7D9A"),
  "_default": ("Game", p_kart, "#6E7B8C"),
 }
@@ -357,6 +364,9 @@ def ikon(etiket, ciz, renk):
 
 for ad, (e, z, r) in S.items():
     save(ikon(e, z, r), f"{G}/icons/{ad}.png", 256)
+# pictures of the frieNDS apps in Utilities (their cartridges show these)
+for ad, (e, z, r) in {"music": ("Music", p_nota, "#E0567A"), "browser": ("Chromium", p_kure, "#2F7FD0")}.items():
+    save(ikon(e, z, r), f"{G}/apps/{ad}.png", 256)
 
 # ------------------------------------------------------------------ sesler (sentez, 22 kHz mono 16 bit: aninda acilir)
 def ses(ad, parcalar, sure, kazanc=.30, hiz=22050):

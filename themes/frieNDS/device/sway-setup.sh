@@ -31,5 +31,8 @@ for_window [app_id="^emulationstation$"] floating enable, fullscreen disable, bo
 # second-screen panel for supported games (companion.sh): bottom screen, full screen, never takes the focus from the game
 no_focus [app_id="^frieNDS-companion$"]
 for_window [app_id="^frieNDS-companion$"] move to output ${BOTTOM}, fullscreen enable, border none
+# frieNDS Music: the app spans both screens like the menu; the in-game panel floats over the bottom screen
+for_window [app_id="^frieNDS-music$"] floating enable, border none, resize set $((W * 2)) ${H}, move absolute position 0 0, focus
+for_window [app_id="^frieNDS-music-panel$"] floating enable, border none, sticky enable
 for_window [app_id="^emulationstation$"] output ${BOTTOM} power on, output ${TOP} position 0 0, output ${BOTTOM} position ${W} 0, input "${TOUCH}" map_to_output *, input "${TOUCH}" calibration_matrix 0.5 0 0.5 0 1 0
 EOF

@@ -15,3 +15,9 @@ float text_w(float size, bool bold, const char *s);
 float text(float x, float y, float size, bool bold, Color c, const char *s, int align);
 float text_fit(float x, float y, float size, bool bold, Color c, const char *s, float maxw, int align);
 void image(const uint32_t *px, int w, int h, float x, float y, float dw, float dh);
+void image_sharp(const uint32_t *px, int w, int h, float x, float y, float dw, float dh);
+void image_smooth(const uint32_t *px, int w, int h, float x, float y, float dw, float dh, float radius);
+void tri(float ax, float ay, float bx, float by, float cx, float cy, Color c);
+void clip(float x, float y, float w, float h); // later drawing stays inside (pixels)
+void clip_reset(void);
+void line(float ax, float ay, float bx, float by, float width, Color c);

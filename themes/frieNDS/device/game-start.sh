@@ -5,6 +5,7 @@
 theme_selected || exit 0
 # Sway: open the game on the top panel and switch the bottom one off for single-screen games (DraStic and portrait games switch it on themselves).
 # Supported games (companion.sh) keep the bottom screen for the second-screen panel instead.
+case "$1" in */frieNDS/utilities/*) exit 0 ;; esac   # frieNDS's own apps (Music, Chromium) arrange the screens themselves
 if [ "$(compositor)" = "sway" ]; then
   . /storage/.config/profile.d/001-device_config 2>/dev/null
   [ -f /storage/.config/profile.d/095-sway ] && . /storage/.config/profile.d/095-sway

@@ -13,6 +13,7 @@
 #include "draw.h"
 #include "emerald.h"
 #include "party_gfx.h"
+#include "pad.h"
 static double now(void);
 
 // ---------- texts (same files as the theme: <theme>/lang/<code>.txt, key=value)
@@ -120,10 +121,12 @@ static void options_load(void) {
   opt_actions = b && find(b, "panel_actions", v, sizeof v) && *v ? atoi(v) : 1;
   free(b);
 }
+static uint16_t use_pending;
 static int game_sel = -1, picker = -1; // selected slot on the game-style party screen; slot whose item list is open
 static uint32_t game_px[240 * 160];
 static bool animating;
-static float game_x, game_y; // where the game screen was last drawn (layout units)
+static float game_x, game_y, game_w = 480, game_h = 320; // where the game screen was last drawn (layout units)
+static bool full_game; // the frame shows a game screen across the whole panel
 static char toast_[160];
 static double toast_until;
 static int view = V_PARTY, prev_view = V_PARTY, detail = -1, pocket = 0;
@@ -132,14 +135,13 @@ static bool dirty = true;
 static double started_;
 
 #define P(v) ((v) * S)
-static const char *TAB_KEY[V_COUNT] = {"cmp_party", "cmp_bag", "cmp_map", "cmp_trainer", "cmp_battle"};
 
 // hit boxes collected while drawing
 typedef struct {
   float x, y, w, h;
   int kind, arg;
 } Hit;
-enum { H_TAB, H_MON, H_POCKET, H_CLOSE, H_GAME, H_USE, H_ITEM, H_PICK_CLOSE };
+enum { H_MON, H_POCKET, H_CLOSE, H_GAME, H_USE, H_ITEM, H_PICK_CLOSE };
 static Hit hits[64];
 static int nhits;
 static void hit(float x, float y, float w, float h, int kind, int arg) {
@@ -236,23 +238,33 @@ static void header(void) {
     text(P(right), P(12), 17, false, th.dim, b, 2);
   }
 }
-static void tabs(void) {
-  float y = 412, h = 56;
-  rect(0, P(y - 4), FW, FH - P(y - 4), th.bg1);
-  rect(0, P(y - 4), FW, P(1), th.line);
-  int n = G.in_battle ? 5 : 4;
-  float w = (640 - 16 - (n - 1) * 8.f) / n;
+// no buttons for switching: L1 / L2 (or a sideways swipe) go through the screens; small dots show where you are
+static int views_list(int *out) {
+  int n = 0;
+  if (G.in_battle) out[n++] = V_BATTLE;
+  out[n++] = V_PARTY, out[n++] = V_BAG, out[n++] = V_MAP, out[n++] = V_TRAINER;
+  return n;
+}
+static void page_dots(bool on_black) {
+  int v[V_COUNT], n = views_list(v);
+  float y = 466, x = 320 - (n - 1) * 9.f;
   for (int i = 0; i < n; i++) {
-    float x = 8 + i * (w + 8);
-    bool on = view == i && detail < 0;
-    if (on) {
-      rrect(P(x), P(y + 4), P(w), P(h - 8), P(24), th.accent2);
-      rrect(P(x), P(y + 2), P(w), P(h - 8), P(24), th.accent);
-    } else
-      card(P(x), P(y + 2), P(w), P(h - 8), P(24), th.card, th.line);
-    text_fit(P(x + w / 2), P(y + 13), 18, true, on ? 0xFFFFFFFF : th.text, T(TAB_KEY[i]), P(w - 12), 1);
-    hit(P(x), P(y), P(w), P(h), H_TAB, i);
+    bool on = v[i] == view;
+    Color c = on ? (on_black ? 0xFFFFFFFF : th.accent) : (on_black ? 0xFFFFFF50 : th.line);
+    rrect(P(x + i * 18 - (on ? 4 : 3)), P(y - (on ? 4 : 3)), P(on ? 8 : 6), P(on ? 8 : 6), P(4), c);
   }
+  if (on_black) {
+    text(P(14), P(456), 13, true, 0xFFFFFF70, "L1", 0);
+    text(P(626), P(456), 13, true, 0xFFFFFF70, "L2", 2);
+  }
+}
+static void switch_view(int dir) {
+  int v[V_COUNT], n = views_list(v), k = 0;
+  for (int i = 0; i < n; i++)
+    if (v[i] == view) k = i;
+  view = v[(k + dir + n) % n];
+  detail = -1, picker = -1, scroll_ = 0, use_pending = 0, game_sel = -1;
+  dirty = true;
 }
 
 static void message(const char *title, const char *body) {
@@ -303,6 +315,7 @@ static bool game_render(unsigned tick) {
     return bag_gfx_render(&G, pocket, bag_sel, (int)(scroll_ / 32 + .5f), tick, game_px);
   }
   if (view == V_MAP) return map_gfx_render(&G, map_sel_x, map_sel_y, tick, game_px);
+  if (view == V_TRAINER) return card_gfx_render(&G, game_px);
   return false;
 }
 static unsigned game_key(unsigned tick) { // changes when the next frame looks different
@@ -312,12 +325,30 @@ static unsigned game_key(unsigned tick) { // changes when the next frame looks d
 }
 static bool game_screen(void) {
   if (!game_render(game_tick())) return false;
-  float x = 80, y = 46 + (362 - 320) / 2.f;
-  game_x = x, game_y = y;
-  rect(P(x - 2), P(y - 2), P(484), P(324), th.line);
-  image(game_px, 240, 160, P(x), P(y), P(480), P(320));
-  hit(P(x), P(y), P(480), P(320), H_GAME, 0);
-  animating = view != V_BAG;
+  // the whole panel: 240x160 scaled to the width (640x427), black above and below like the game's own border
+  fb_clear(0x000000FF);
+  game_w = 640, game_h = 640 * 160 / 240.f, game_x = 0, game_y = roundf((480 - game_h) / 2);
+  image_sharp(game_px, 240, 160, P(game_x), P(game_y), P(game_w), P(game_h));
+  hit(P(game_x), P(game_y), P(game_w), P(game_h), H_GAME, 0);
+  full_game = true;
+  // top strip: clock and battery, small
+  bool ch;
+  int lv = battery(&ch);
+  char b[32];
+  float right = 626;
+  if (lv >= 0) {
+    Color c = !ch && lv <= 15 ? 0xE04848FF : 0xFFFFFFB0;
+    rrect(P(right - 22), P(8), P(20), P(11), P(3), c);
+    rrect(P(right - 21), P(9), P(18), P(9), P(2), 0x000000FF);
+    rrect(P(right - 2), P(11), P(2), P(5), P(1), c);
+    rrect(P(right - 20), P(10), P(16 * (lv > 100 ? 100 : lv) / 100.f), P(7), P(1), ch ? 0x3FBF5FFF : c);
+    snprintf(b, sizeof b, "%d%%", lv);
+    right -= 28 + text(P(right - 28), P(5), 13, true, 0xFFFFFFB0, b, 2) / S + 12;
+  }
+  snprintf(b, sizeof b, "%u:%02u", G.hours, G.minutes);
+  text(P(right), P(5), 13, false, 0xFFFFFF80, b, 2);
+  text_fit(P(14), P(5), 13, true, 0xFFFFFFB0, mapsec_name(G.mapsec), P(360), 0);
+  animating = view == V_PARTY || view == V_MAP;
   return true;
 }
 
@@ -566,6 +597,7 @@ static void map_view(void) {
 
 // ---------- trainer
 static void trainer_view(void) {
+  if (game_screen()) return;
   card(P(12), P(54), P(616), P(346), P(18), th.card, th.line);
   text(P(32), P(70), 28, true, G.gender ? 0xE05088FF : 0x3A78D8FF, G.name, 0);
   char b[64];
@@ -643,6 +675,7 @@ static void battle_view(void) {
 static void draw(void) {
   nhits = 0;
   animating = false;
+  full_game = false;
   fb_clear(th.bg0);
   header();
   if (G.link == 0 || (G.link == -1 && now() - started_ < 12))
@@ -669,7 +702,7 @@ static void draw(void) {
     trainer_view();
   else if (view == V_BATTLE)
     battle_view();
-  if (G.link == 1 && G.in_game) tabs();
+  if (G.link == 1 && G.in_game && detail < 0 && picker < 0) page_dots(full_game);
   if (*toast_ && now() < toast_until) {
     float w = text_w(16, true, toast_) / S + 40;
     if (w > 600) w = 600;
@@ -736,7 +769,6 @@ static void tap(float x, float y) {
   for (int i = nhits - 1; i >= 0; i--) {
     Hit *h = &hits[i];
     if (x < h->x || y < h->y || x > h->x + h->w || y > h->y + h->h) continue;
-    if (h->kind == H_TAB) view = h->arg, detail = -1, picker = -1, scroll_ = 0, use_pending = 0;
     if (h->kind == H_MON) detail = h->arg;
     if (h->kind == H_CLOSE) detail = -1;
     if (h->kind == H_GAME) game_tap((int)((x - h->x) * 240 / h->w), (int)((y - h->y) * 160 / h->h));
@@ -802,7 +834,7 @@ static void save_ppm(const char *path) {
 
 int main(int argc, char **argv) {
   const char *host = "127.0.0.1", *shot = NULL;
-  int port = 55355, W = 0, H = 0, shot_view = -1, shot_detail = -1, shot_pocket = 0;
+  int port = 55355, W = 0, H = 0, shot_view = -1, shot_detail = -1, shot_pocket = 0, shot_next = 0;
   float tap_x[6], tap_y[6];
   int ntaps = 0;
   for (int i = 1; i < argc; i++) {
@@ -814,6 +846,7 @@ int main(int argc, char **argv) {
     else if (!strcmp(argv[i], "--detail") && i + 1 < argc) shot_detail = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--pocket") && i + 1 < argc) shot_pocket = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--sel") && i + 1 < argc) game_sel = atoi(argv[++i]);
+    else if (!strcmp(argv[i], "--next") && i + 1 < argc) shot_next = atoi(argv[++i]); // tests: L2 pressed n times
     else if (!strcmp(argv[i], "--picker") && i + 1 < argc) picker = atoi(argv[++i]);
     else if (!strcmp(argv[i], "--tap") && i + 1 < argc && ntaps < 6) sscanf(argv[++i], "%f,%f", &tap_x[ntaps], &tap_y[ntaps]), ntaps++;
   }
@@ -847,6 +880,7 @@ int main(int argc, char **argv) {
     pocket = shot_pocket;
     options_load();
     if (getenv("FRIENDS_STYLE")) opt_style = atoi(getenv("FRIENDS_STYLE"));
+    for (int i = 0; i < shot_next; i++) switch_view(1);
     draw();
     for (int i = 0; i < ntaps; i++) tap(tap_x[i], tap_y[i]), draw(); // tests: taps, then the frame after them
     save_ppm(shot);
@@ -906,15 +940,29 @@ int main(int argc, char **argv) {
           dirty = true;
         if (kind == 1) down = true, dragged = false, down_x = x, down_y = y, last_y = y;
         if (kind == 2 && down) {
-          if (fabsf(y - down_y) > P(10)) dragged = true;
+          if (fabsf(y - down_y) > P(10) || fabsf(x - down_x) > P(14)) dragged = true;
           if (dragged && view == V_BAG) scroll_ -= (y - last_y) / S, dirty = true;
           last_y = y;
         }
         if (kind == 3 && down) {
           down = false;
-          if (!dragged && fabsf(x - down_x) < P(14)) tap(x, y);
+          float dx = x - down_x, dy = y - down_y;
+          if (!dragged && fabsf(dx) < P(14)) tap(x, y);
+          else if (fabsf(dx) > P(90) && fabsf(dx) > 2 * fabsf(dy) && G.link == 1 && G.in_game && picker < 0)
+            refocus_game(), switch_view(dx < 0 ? 1 : -1); // sideways swipe: next / previous screen
         }
       } while (SDL_PollEvent(&e));
+    { // L1 / L2: previous / next screen (read without taking the buttons from the game)
+      static double pad_scan;
+      int code, value;
+      if (now() - pad_scan > 10) {
+        pad_scan = now();
+        static int found = -1;
+        if (found <= 0) found = pad_open();
+      }
+      while (pad_next(&code, &value))
+        if (value == 1 && (code == PAD_L1 || code == PAD_L2) && G.link == 1 && G.in_game) switch_view(code == PAD_L1 ? -1 : 1);
+    }
     double t = now();
     if (t >= next_poll) {
       uint32_t before = G.serial;
@@ -938,8 +986,8 @@ int main(int argc, char **argv) {
       unsigned tick = game_tick(), key = game_key(tick) | (unsigned)view << 24;
       if (key != last_key && game_render(tick)) {
         last_key = key;
-        image(game_px, 240, 160, P(game_x), P(game_y), P(480), P(320));
-        SDL_Rect r = {(int)P(game_x), (int)P(game_y), (int)P(480) + 1, (int)P(320) + 1};
+        image_sharp(game_px, 240, 160, P(game_x), P(game_y), P(game_w), P(game_h));
+        SDL_Rect r = {(int)P(game_x), (int)P(game_y), (int)P(game_w) + 1, (int)P(game_h) + 1};
         if (r.x + r.w > FW) r.w = FW - r.x;
         if (r.y + r.h > FH) r.h = FH - r.y;
         SDL_UpdateTexture(tex, &r, fb + r.y * FW + r.x, FW * 4);
