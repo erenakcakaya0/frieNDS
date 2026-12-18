@@ -45,7 +45,7 @@ stock() { # reason [problem]: a problem is also shown on screen once the menu is
   if [ "${COMP}" = "sway" ] && grep -q '^# frieNDS' "${SWAY_CFG}" 2>/dev/null; then
     sh /storage/.config/frieNDS/sway-setup.sh off; sway_cmd reload
   fi
-  es_restore string FullScreenMenu; es_restore bool UseOSK; es_restore string HiddenSystems; rm -f "${ES_DIR}/es_systems_frieNDS.cfg"
+  es_restore string FullScreenMenu; es_restore bool UseOSK; es_restore string HiddenSystems; es_restore bool audio.bgmusic; rm -f "${ES_DIR}/es_systems_frieNDS.cfg"
   exec /usr/bin/start_es.sh
 }
 
@@ -62,6 +62,10 @@ es_backup FullScreenMenu; es_backup UseOSK; es_backup HiddenSystems
 HID=$(cat "${D}/backup.HiddenSystems" 2>/dev/null)
 case ";${HID};" in *";music;"*) ;; *) HID="${HID:+${HID};}music" ;; esac
 es_set string HiddenSystems "${HID}"
+# EmulationStation's own menu music stops while a game or app runs and starts a song again back in the menu:
+# off while frieNDS runs (music is in Utilities > Music); the user's own choice comes back without frieNDS
+es_backup audio.bgmusic; es_set bool audio.bgmusic false
+killall frieNDS-music 2>/dev/null   # nothing from an earlier session keeps playing
 
 case ${COMP} in
   kwin)

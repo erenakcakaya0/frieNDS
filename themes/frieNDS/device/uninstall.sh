@@ -18,7 +18,7 @@ for k in network_cmd_enable pause_nonactive; do
 done
 PURGE=""; case "$*" in *--purge*) PURGE=1 ;; esac
 # the music player and Soulseek stop; downloaded songs stay in roms/music
-[ -x "${D}/frieNDS-music" ] && "${D}/frieNDS-music" --cmd quit >/dev/null 2>&1
+killall frieNDS-music 2>/dev/null
 [ -S /tmp/frieNDS-slsk/slsk.sock ] && python3 -c "import socket; s=socket.socket(socket.AF_UNIX); s.connect('/tmp/frieNDS-slsk/slsk.sock'); s.sendall(b'quit\n')" 2>/dev/null
 rm -rf /storage/roms/frieNDS/utilities
 # Chromium: the Ports entry needs frieNDS, so it goes; the browser folder stays unless --purge (sync.py unmounts before deleting)
@@ -31,7 +31,7 @@ cat > /tmp/frieNDS-finish.sh <<EOF
 sleep 3; systemctl stop essway.service
 . /storage/.config/frieNDS/common.sh
 [ "\$(es_get ThemeSet)" = frieNDS ] && es_del ThemeSet
-es_restore string FullScreenMenu; es_restore bool UseOSK; es_restore string HiddenSystems
+es_restore string FullScreenMenu; es_restore bool UseOSK; es_restore string HiddenSystems; es_restore bool audio.bgmusic
 rm -f /storage/.config/emulationstation/es_systems_frieNDS.cfg
 python3 -I /storage/.config/frieNDS/sync.py ports-3ds undo   # 3DS games go back to Ports
 rm -rf /storage/roms/frieNDS/3ds
