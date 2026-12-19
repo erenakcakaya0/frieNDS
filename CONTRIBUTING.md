@@ -1,8 +1,4 @@
-# Contributing to frieNDS / Katkı rehberi
-
-English first, Türkçe aşağıda.
-
-## English
+# Contributing to frieNDS
 
 Thank you for helping! frieNDS is a small hobby community, and testers matter most right now.
 
@@ -32,36 +28,3 @@ Be kind and patient. No harassment, no hate, no sharing of ROMs or BIOS files. M
 ### Security
 
 Found a security problem (for example a way to link someone else's account)? Please do **not** open a public issue. Write to friendsprojectemu@gmail.com.
-
----
-
-## Türkçe
-
-Yardım ettiğin için teşekkürler! frieNDS küçük bir hobi topluluğu; şu an en değerli şey test edenler.
-
-### Kolay yollar (kod gerekmez)
-
-- **Gerçek RG DS / RG DS Plus'ta dene** ve iyi kötü ne olduğunu yaz.
-- **Hata bildir**: [hata şablonu](../../issues/new/choose). İstediği günlükleri ekle. Parola, API anahtarı ya da doğrulama kodunu asla yapıştırma.
-- **Çeviri düzelt.** 10 dil var; anadili olanlar en iyi denetleyicidir. Çeviri şablonunu kullan ya da `source/languages.py` içindeki metni düzenleyip çekme isteği gönder.
-- **Fikir paylaş**: [Tartışmalar](../../discussions) bölümünde.
-
-### Kod ve görsel
-
-1. Küçük düzeltmeden büyük her şey için önce sorun ya da tartışma aç; kimsenin emeği boşa gitmesin.
-2. Depoyu çatalla (lisans bu amaçla çatallamaya izin verir), bir dal aç, her seferinde tek şeyi değiştir.
-3. C kodu `source/libfrieNDS` içindedir; yeni bağımlılık ekleme, göndermeden bilgisayarda dene. Python yalnız standart kitaplık (`device/sync.py`). Kod adları ve yorumlar İngilizce.
-4. Uygulamayı hafif tut: RG DS'de kaset sırası akıcı, açılış hızlı kalmalı.
-5. Neyi değiştirdiğini ve nasıl denediğini yazan bir çekme isteği gönder.
-
-### Katkılar nasıl lisanslanır
-
-frieNDS, [frieNDS Kaynağı Görülebilir Lisansı](LICENSE) altındadır. Katkı göndererek lisansın 5. maddesini kabul edersin: katkıyı kendin yazdın (ya da paylaşma hakkın var), telif hakkın sende kalır ve proje sahibine katkıyı kullanma, değiştirme, dağıtma ve yeniden lisanslama (ticari kullanım ve açık kaynak lisansları dahil) için süresiz, geri alınamaz, ücretsiz bir lisans verirsin. Başkasına ait kod, görsel ya da model (örneğin Nintendo ya da Mii varlıkları) gönderme.
-
-### Davranış
-
-Nazik ve sabırlı ol. Taciz, nefret ve ROM ya da BIOS paylaşımı yok. Bu kuralları bozan yorumlar silinebilir, kişiler engellenebilir.
-
-### Güvenlik
-
-Güvenlik açığı (örneğin başkasının hesabını bağlamanın bir yolu) buldun mu? Lütfen herkese açık sorun **açma**; friendsprojectemu@gmail.com adresine yaz.
