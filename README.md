@@ -16,7 +16,7 @@ Game info and cover art on the top screen, a touch menu of game cartridges on th
 
 > **Status: beta.** Tested and working on the **RG DS**. Not tested on the RG DS Plus yet. If something breaks, please [open an issue](../../issues/new/choose).
 >
-> **About the pictures:** the menu screenshots are PC renders made from the theme's own files and the launch code, because the console cannot capture both screens. Game covers, screenshots and titles are real (libretro-thumbnails). Account names, points, friends and achievement texts are example data.
+> **About the pictures:** the Pokémon Emerald screens were captured on an RG DS. The other screenshots are PC renders made from the theme's own files and the launch code, because the console cannot capture both screens. Game covers, screenshots and titles are real (libretro-thumbnails). Account names, points, friends and achievement texts are example data.
 
 ## Contents
 
@@ -131,7 +131,9 @@ For **Pokémon Emerald (US)** in RetroArch with mGBA:
 - **Optional: frieNDS card view** instead of the game's screens. In both views, tapping a Pokémon opens its detail card.
 - The bottom screen shows only this panel; RetroArch is kept on the top screen.
 
-![Pokémon detail card, shown when you tap a Pokémon](docs/09-companion-card.png)
+![Party, Pokémon detail card, bag, Town Map and trainer card, captured on an RG DS](docs/09-companion.png)
+
+*Captured on an RG DS with the panel's own `--shot` option. Top row: party, the detail card you get by tapping a Pokémon, bag. Bottom row: Town Map and trainer card.*
 
 `touch /storage/.config/frieNDS/no-companion` turns the panel off.
 
@@ -237,6 +239,6 @@ Copyright (c) 2026 Eren Akcakaya. All rights reserved.
 
 The source is **available to read, learn from and improve** under the [frieNDS Source-Available License](LICENSE). It is not an OSI "open source" license. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before sending changes.
 
-Font: M PLUS Rounded 1c (SIL Open Font License). Game artwork and descriptions are downloaded at run time from libretro-thumbnails, libretro-database and Wikipedia and belong to their owners; the same artwork appears in the screenshots. The Pokémon sprite in the detail-card picture comes from the PokeAPI sprites repository. All game and character names belong to their owners.
+Font: M PLUS Rounded 1c (SIL Open Font License). Game artwork and descriptions are downloaded at run time from libretro-thumbnails, libretro-database and Wikipedia and belong to their owners; the same artwork appears in the screenshots. All game and character names belong to their owners.
 
 frieNDS is an independent fan project, not affiliated with or endorsed by Nintendo, The Pokémon Company, Anbernic, ROCKNIX or RetroAchievements. No ROMs or BIOS files are included.
