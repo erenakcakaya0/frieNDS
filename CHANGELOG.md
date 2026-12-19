@@ -11,6 +11,8 @@
 - **frieNDS Music:** a DSi-style player (MP3, FLAC, Ogg, WAV; Opus and M4A when the system can decode them) with now playing, spectrum and cover on the top screen, library, queue and big buttons on the bottom one. The music stops when the app closes; background play and the in-game panel (Anbernic key + R3) are shown as "coming soon".
 - **Soulseek in Music:** search and download songs into `roms/music/Soulseek`. A small client written for frieNDS from the public protocol description; download only, nothing is shared.
 - Cover art: pictures that the thumbnail server does not give are taken from the same collection on GitHub, by the exact libretro name; the artwork log says how many pictures each list has.
+- Emerald: the bottom screen shows only the panel; RetroArch is kept on the top screen even when it opens across both.
+- Play time: the time on the game list (top screen) no longer counts sleep; it grows by the same seconds as the Account screen. Earlier totals stay as they were.
 - Battery with charging state on the Account screens and the Emerald panel; the battery text in the menu is larger.
 - Fixed: after the switch to English file names, texts on the Account screens, the keyboard and the cartridge label did not show (wrong font file names).
 - `source/theme.py` writes the English file names again.

@@ -913,6 +913,33 @@ def app_remove(name):
 THREE_DS = os.environ.get("FRIENDS_3DS", "/storage/roms/frieNDS/3ds")
 IS_3DS = re.compile(rb"pocket[ _-]?native|pocketnative|azahar|lime3ds|citra|borked3ds|\.3ds\b|\.cci\b|\.cia\b", re.I)
 
+# ---------------------------------------------------------------- play time without sleep
+# EmulationStation adds the wall-clock time of a game to its "gametime" (shown on the top screen), so time asleep counts
+# too. Before a game its value is noted; after it, it is set to that plus the time actually played, which is also what
+# the Account screen counts.
+GAMETIME = "/tmp/frieNDS-gametime.json"
+def es_game_url(system, rom): return f"{ES_API}/systems/{urllib.parse.quote(system)}/games/{hashlib.md5(rom.encode()).hexdigest()}"
+
+def gametime_before():
+    rom, system = (sys.stdin.read().split("\n") + ["", ""])[:2]
+    if not rom or not system: return 0
+    try: before = int(json.loads(get(es_game_url(system, rom), 5) or b"{}").get("gametime") or 0)
+    except (Offline, BadKey, ValueError) as e: log("gametime: not read", e); return 0
+    with open(GAMETIME, "w") as f: json.dump(dict(rom=rom, system=system, before=before, at=time.time()), f)
+    return 0
+
+def gametime_after():
+    rom, system, played = (sys.stdin.read().split("\n") + ["", "", "0"])[:3]
+    try: saved = json.load(open(GAMETIME)); os.unlink(GAMETIME)
+    except (OSError, ValueError): return 0
+    if saved.get("rom") != rom or saved.get("system") != system: return 0
+    time.sleep(3)   # EmulationStation writes its own value right after the game; this comes after it
+    value = saved["before"] + max(0, int(played or 0))
+    try: get(es_game_url(system, rom), 5, data=json.dumps({"gametime": str(value)}).encode(), head={"Content-Type": "application/json"})
+    except (Offline, BadKey) as e: log("gametime: not set", e); return 0
+    log("gametime:", os.path.basename(rom), value, "s (without sleep)")
+    return 0
+
 UTIL = os.environ.get("FRIENDS_UTIL", "/storage/roms/frieNDS/utilities")
 def chromium_installed():
     return any(os.path.exists(f"{APPS}/alpine{b}") for b in ("/usr/bin/chromium-browser", "/usr/bin/chromium"))
@@ -1058,6 +1085,8 @@ def main(a):
             except (OSError, urllib.error.URLError): continue
             es_notify(text("stock_notice", why=arg)); break
     elif job == "ports-3ds": return ports_3ds(undo=arg == "undo")
+    elif job == "gametime-before": return gametime_before()
+    elif job == "gametime-after": return gametime_after()
     elif job == "utilities": return utilities()
     elif job == "update-check": update_check()
     elif job == "update-apply": update_apply()

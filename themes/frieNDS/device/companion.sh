@@ -68,10 +68,32 @@ run)
   SDL_VIDEODRIVER=wayland SDL_VIDEO_WAYLAND_WMCLASS=frieNDS-companion FRIENDS_THEME="$(theme_dir)" FRIENDS_TOP="${TOP}" \
     nice -n 5 "${D}/frieNDS-companion" --port "${PORT}" --size "$(panel_size)" >> /storage/.config/frieNDS/frieNDS.log 2>&1 &
   PID=$!
-  # the window rules in the Sway config put it on the bottom screen; repeat them here in case the config is older
+  # the window rules in the Sway config put it on the bottom screen; repeat them here in case the config is older.
+  # RetroArch may open across both screens (full screen over all outputs) or on the bottom one: it belongs on the top
+  # screen only, so the bottom one shows nothing but the panel. Checked again for a while: RetroArch can come back.
   sleep 1
-  sway_cmd '[app_id="^frieNDS-companion$"]' move to output "${BOTTOM}", fullscreen enable
-  sway_cmd focus output "${TOP}"
+  n=0
+  while [ $n -lt 12 ] && kill -0 ${PID} 2>/dev/null; do
+    where=$(sway_tree | python3 -I -c '
+import json, sys
+def walk(n, out=None):
+    if n.get("type") == "output": out = n.get("name")
+    yield n, out
+    for c in n.get("nodes", []) + n.get("floating_nodes", []): yield from walk(c, out)
+t = json.load(sys.stdin)
+for n, out in walk(t):
+    a = (n.get("app_id") or (n.get("window_properties") or {}).get("class") or "").lower()
+    if "retroarch" in a: print(out, n.get("fullscreen_mode", 0)); break
+' 2>/dev/null)
+    if [ -n "${where}" ] && [ "${where}" != "${TOP} 1" ]; then
+      [ $n -eq 0 ] && log "companion: RetroArch was on ${where% *} (full screen mode ${where#* }), moved to ${TOP}"
+      sway_cmd '[app_id="(?i)retroarch"]' fullscreen disable
+      sway_cmd '[app_id="(?i)retroarch"]' move to output "${TOP}", fullscreen enable
+    fi
+    sway_cmd '[app_id="^frieNDS-companion$"]' move to output "${BOTTOM}", fullscreen enable
+    sway_cmd focus output "${TOP}"
+    n=$((n + 1)); sleep 1
+  done
   wait ${PID}
   if pidof retroarch >/dev/null; then
     # the panel closed while the game still runs: dark bottom screen and no touch, as for other games (game-end.sh restores)

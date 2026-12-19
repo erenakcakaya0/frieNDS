@@ -38,6 +38,7 @@ external_display() { # HDMI or USB-C monitor connected?
   return 1
 }
 sway_cmd() { SWAYSOCK="$(ls "${XDG_RUNTIME_DIR}"/sway-ipc.*.sock 2>/dev/null | head -n1)" swaymsg "$@" >/dev/null 2>&1; }
+sway_tree() { SWAYSOCK="$(ls "${XDG_RUNTIME_DIR}"/sway-ipc.*.sock 2>/dev/null | head -n1)" swaymsg -t get_tree 2>/dev/null; }
 panel_size() { # WxH of the top panel; known even before sway starts
   [ -n "${FRIENDS_PANEL}" ] && { echo "${FRIENDS_PANEL}"; return; }
   cat /sys/class/drm/card*-"${WLR_CON:-DSI-2}"/modes 2>/dev/null | head -n1

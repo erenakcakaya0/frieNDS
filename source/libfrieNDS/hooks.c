@@ -449,6 +449,11 @@ EXPORT int system(const char *k) {
     cartridge_play(window_, name_, sysname, *thumb ? thumb : shot);
   }
   run_deferred();
+  // EmulationStation's own play time (top screen) counts sleep too: note it now, set it right after the game
+  char es_sys[64];
+  snprintf(es_sys, sizeof es_sys, "%s", *sysname ? sysname : strstr(rom, "/frieNDS/3ds/") ? "3dsnative" : "");
+  char in[1400];
+  if (!is_app && *es_sys) snprintf(in, sizeof in, "%s\n%s\n", rom, es_sys), run_sync_input("gametime-before", in);
   run_game_script(rom);
   int im = open("/tmp/frieNDS-playing", O_CREAT | O_WRONLY | O_CLOEXEC, 0644);
   if (im >= 0) close(im); // arka plandaki indirme oyun sirasinda durur
@@ -458,6 +463,8 @@ EXPORT int system(const char *k) {
   run_script(BASE_DIR "/game-end.sh", rom); // bottom screen and touch back for the menu
   double s = now_sec() - t0; // CLOCK_MONOTONIC: uyku suresi sayilmaz
   if (s >= 10 && !is_app) add_playtime(rom, sysname, name_, (long)s);
+  if (!is_app && *es_sys) // the same seconds as the Account screen; nothing when the game failed or was too short
+    snprintf(in, sizeof in, "%s\n%s\n%ld\n", rom, es_sys, s >= 10 && d == 0 ? (long)s : 0L), run_sync_input("gametime-after", in);
   if (s >= 10 && !is_tool && get_int("ra_sync", 1)) run_sync("after-game", rom);
   return d;
 }
