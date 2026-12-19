@@ -50,7 +50,7 @@ To remove it, run **Ports > frieNDS** again. ROCKNIX's own settings come back. G
 
 - **DSi-style dual-screen theme.** The top screen shows the game's info, screenshot and cover; the bottom one is a touch menu.
 - **Games are cartridges.** Every game on the shelf is a cartridge with its cover art as the label.
-- **Cartridge launch animation.** The cartridge lifts to the top screen, its name appears, a slot opens at the bottom, and the cartridge swings down and clicks in with a tiny buzz and a 2-pixel shake. It takes 2.6 s while the game loads; any key skips it. Quick (1.3 s) and Off are in settings.
+- **Cartridge launch animation.** The cartridge lifts to the top screen, its name appears, a slot opens at the bottom, and the cartridge swings down and clicks in with a tiny buzz and a 2-pixel shake.
 
   ![Launch steps](docs/07-launch-steps.png)
 
@@ -75,7 +75,6 @@ To remove it, run **Ports > frieNDS** again. ROCKNIX's own settings come back. G
 - **Nintendo DS games** get the same cartridge shelf (dark look above). They run in DraStic, and closing the lid closes the DS for the game too, so puzzles that ask you to shut the lid work.
 - **3DS menu.** 3DS games installed with the **Pocket Native** repository leave Ports and get their own menu tab, with the same cartridge shelf.
 - **Utilities menu** with **frieNDS Music** and **Chromium**. ROCKNIX's own music player and the menu's background music are off while frieNDS runs.
-- **Play time** on the Account screen and on the game list. Neither counts sleep, and both grow by the same seconds.
 
 ## Account and friends
 
@@ -86,7 +85,7 @@ To remove it, run **Ports > frieNDS** again. ROCKNIX's own settings come back. G
 - **Password account.** A 6-digit code arrives by e-mail and confirms it; one account per e-mail address. Sign in on another device and your name, avatar, friends and RetroAchievements link come back.
 - **RetroAchievements link**, proven with a code you put in your profile **Motto**.
 - **Friends by ID** (their RetroAchievements username), with points, rank, last game and your point difference.
-- **Original 3D avatar** that breathes, blinks, waves and hops. Made for this project; no Mii or Wii models.
+- **Original 3D avatar** that breathes, blinks, waves and hops.
 - **Settings screen:** language, look, colour, brightness, vibration, animation, fetching info, updates, Chromium install, uninstall, delete account and sign out.
 
 ![Achievements by game, one game's achievements, dark list](docs/03-achievements.png)
@@ -143,7 +142,7 @@ For **Pokémon Emerald (US)** in RetroArch with mGBA:
 - Plays **MP3, FLAC, Ogg and WAV**; **Opus and M4A** when the system has the needed library or ffmpeg.
 - Shuffle, repeat (all / one), seeking. Works by touch and with the buttons.
 - **Soulseek:** search and download into `roms/music/Soulseek`. Download only; nothing is shared.
-- Coming soon: background play and an in-game music panel (Anbernic key + R3).
+- Coming soon: background play and an in-game music panel.
 
 ## Chromium (experimental)
 
