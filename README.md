@@ -33,6 +33,7 @@ Game info and cover art on the top screen, a touch menu of game cartridges on th
 - [Limits](#limits)
 - [How it works](#how-it-works)
 - [License and credits](#license-and-credits)
+- [Support the project](#support-the-project)
 
 ## Install
 
@@ -50,7 +51,7 @@ To remove it, run **Ports > frieNDS** again. ROCKNIX's own settings come back. G
 
 - **DSi-style dual-screen theme.** The top screen shows the game's info, screenshot and cover; the bottom one is a touch menu.
 - **Games are cartridges.** Every game on the shelf is a cartridge with its cover art as the label.
-- **Cartridge launch animation.** The cartridge lifts to the top screen, its name appears, a slot opens at the bottom, and the cartridge swings down and clicks in with a tiny buzz and a 2-pixel shake. It takes 2.6 s while the game loads; any key skips it. Quick (1.3 s) and Off are in settings.
+- **Cartridge launch animation.** The cartridge lifts to the top screen, its name appears, a slot opens at the bottom, and the cartridge swings down and clicks in with a tiny buzz and a 2-pixel shake.
 
   ![Launch steps](docs/07-launch-steps.png)
 
@@ -75,7 +76,6 @@ To remove it, run **Ports > frieNDS** again. ROCKNIX's own settings come back. G
 - **Nintendo DS games** get the same cartridge shelf (dark look above). They run in DraStic, and closing the lid closes the DS for the game too, so puzzles that ask you to shut the lid work.
 - **3DS menu.** 3DS games installed with the **Pocket Native** repository leave Ports and get their own menu tab, with the same cartridge shelf.
 - **Utilities menu** with **frieNDS Music** and **Chromium**. ROCKNIX's own music player and the menu's background music are off while frieNDS runs.
-- **Play time** on the Account screen and on the game list. Neither counts sleep, and both grow by the same seconds.
 
 ## Account and friends
 
@@ -86,7 +86,7 @@ To remove it, run **Ports > frieNDS** again. ROCKNIX's own settings come back. G
 - **Password account.** A 6-digit code arrives by e-mail and confirms it; one account per e-mail address. Sign in on another device and your name, avatar, friends and RetroAchievements link come back.
 - **RetroAchievements link**, proven with a code you put in your profile **Motto**.
 - **Friends by ID** (their RetroAchievements username), with points, rank, last game and your point difference.
-- **Original 3D avatar** that breathes, blinks, waves and hops. Made for this project; no Mii or Wii models.
+- **Original 3D avatar** that breathes, blinks, waves and hops.
 - **Settings screen:** language, look, colour, brightness, vibration, animation, fetching info, updates, Chromium install, uninstall, delete account and sign out.
 
 ![Achievements by game, one game's achievements, dark list](docs/03-achievements.png)
@@ -143,7 +143,7 @@ For **Pokémon Emerald (US)** in RetroArch with mGBA:
 - Plays **MP3, FLAC, Ogg and WAV**; **Opus and M4A** when the system has the needed library or ffmpeg.
 - Shuffle, repeat (all / one), seeking. Works by touch and with the buttons.
 - **Soulseek:** search and download into `roms/music/Soulseek`. Download only; nothing is shared.
-- Coming soon: background play and an in-game music panel (Anbernic key + R3).
+- Coming soon: background play and an in-game music panel.
 
 ## Chromium (experimental)
 
@@ -242,3 +242,24 @@ The source is **available to read, learn from and improve** under the [frieNDS S
 Font: M PLUS Rounded 1c (SIL Open Font License). Game artwork and descriptions are downloaded at run time from libretro-thumbnails, libretro-database and Wikipedia and belong to their owners; the same artwork appears in the screenshots. All game and character names belong to their owners.
 
 frieNDS is an independent fan project, not affiliated with or endorsed by Nintendo, The Pokémon Company, Anbernic, ROCKNIX or RetroAchievements. No ROMs or BIOS files are included.
+
+## Support the project
+
+frieNDS is free and will stay free. Supporting it never unlocks features.
+
+[![Support frieNDS on Patreon](https://img.shields.io/badge/Patreon-support%20frieNDS-F96854?logo=patreon&logoColor=white)](https://www.patreon.com/cw/erenakcakaya0)
+
+I build frieNDS alone, as a student, in my free time. Your support on [Patreon](https://www.patreon.com/cw/erenakcakaya0) goes to:
+
+- **Servers.** Accounts and friends run on a free plan today. If the community grows, frieNDS will need its own paid server for accounts, friends, and later chat and rankings.
+- **Testing on more devices**, the RG DS Plus first.
+- **More languages, avatar items and second-screen games.**
+
+| Tier | Price | What you get |
+|---|---|---|
+| Free Member | Free | Every release post and development update |
+| Cartridge | $3 / month | A thank-you in the monthly supporters post, development log posts, and a supporter role on the frieNDS Discord once it opens |
+| Dual Screen | $7 / month | Everything above, beta builds a few days early, and votes in "next feature" polls |
+| Hall of Fame | $15 / month | Everything above, and your name in the supporters list here and on the app's About screen |
+
+The best help is also free: test frieNDS, report bugs, improve a translation, or tell a friend.
